@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "source_network": "bitcoin-mainnet",
+  "minimum_utxo_confirmations": 1,
+  "minimum_anchor_confirmations": 6,
+  "operators": [
+    {
+      "operator_id": "operator-a",
+      "chain": "main",
+      "tip_height_at_scan_capture": 100,
+      "getblockhash_at_scan_height": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "getblockheader_at_scan": {"hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "height": 100, "confirmations": 1},
+      "scantxoutset": {
+        "success": true, "height": 100, "bestblock": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "total_amount": 0.001,
+        "unspents": [{"txid": "1111111111111111111111111111111111111111111111111111111111111111", "vout": 0, "scriptPubKey": "76a914751e76e8199196d454941c45d1b3a323f1433bd688ac", "desc": "pkh(0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798)#rthll0rg", "amount": 0.001, "height": 96, "blockhash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "confirmations": 5, "coinbase": false}]
+      },
+      "finality_observation": {"tip_height": 107, "getblockhash_at_anchor": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "getblockheader": {"hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "height": 100, "confirmations": 8, "chainwork": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}}
+    },
+    {
+      "operator_id": "operator-b",
+      "chain": "main",
+      "tip_height_at_scan_capture": 100,
+      "getblockhash_at_scan_height": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "getblockheader_at_scan": {"hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "height": 100, "confirmations": 1},
+      "scantxoutset": {
+        "success": true, "height": 100, "bestblock": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "total_amount": 0.001,
+        "unspents": [{"txid": "1111111111111111111111111111111111111111111111111111111111111111", "vout": 0, "scriptPubKey": "76a914751e76e8199196d454941c45d1b3a323f1433bd688ac", "desc": "pkh(0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798)#rthll0rg", "amount": 0.001, "height": 96, "blockhash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "confirmations": 5, "coinbase": false}]
+      },
+      "finality_observation": {"tip_height": 107, "getblockhash_at_anchor": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "getblockheader": {"hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "height": 100, "confirmations": 8, "chainwork": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}}
+    }
+  ]
+}
+

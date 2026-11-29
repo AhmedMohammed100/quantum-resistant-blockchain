@@ -4,6 +4,12 @@ This changelog preserves the implementation history that previously lived in the
 
 ## Historical Implementation Phases
 
+### Phase 93 - Bitcoin UTXO Anchor Evidence
+
+- Add an offline verifier for matching Bitcoin Core UTXO scans and later active-chain observations from two operator captures.
+- Convert BTC RPC amounts exactly to satoshis and reject inconsistent UTXO sets, totals, output confirmations, and anchor depth.
+- Document descriptor coverage, ownership, operator independence, and finality limits; this is evidence tooling, not a QBC migration snapshot.
+
 ### Phase 92 - Independent Migration Artifact Verification
 
 - Add a standalone standard-library verifier for normalized migration artifacts that does not import the node or trust its in-process validator.
@@ -465,6 +471,7 @@ This changelog preserves the implementation history that previously lived in the
 - Added migration dispute packets and proof-coverage reporting so weak or contested source entries can be reviewed safely.
 - Added node launch preflight gates across operational, migration, crypto, transport, consensus, and backup status.
 - Added privacy redaction policy reporting for support bundles and operator evidence handling.
+
 
 
 
