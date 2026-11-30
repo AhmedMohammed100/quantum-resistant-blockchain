@@ -10,6 +10,11 @@ This changelog preserves the implementation history that previously lived in the
 
 ## Historical Implementation Phases
 
+### Phase 96 - Ethereum SSZ Merkle Branch Primitive
+
+- Add a strict generalized-index SSZ SHA-256 Merkle branch verifier with positive and adversarial tests.
+- Document the boundary: inclusion under a supplied root does not authenticate Beacon finality or execution payload linkage.
+
 ### Phase 95 - Independent Ethereum Account Trie Proof Verification
 
 - Add optional, pinned ApeWorX py-trie and Ethereum Keccak dependencies.
