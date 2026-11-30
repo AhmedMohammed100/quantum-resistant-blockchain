@@ -1,3 +1,9 @@
+### Phase 94 - Ethereum Finalized Account Evidence
+
+- Add an offline paired-RPC consistency checker for Ethereum mainnet native balance evidence at a reported finalized block.
+- Reject malformed encodings, wrong network/account/anchor, operator disagreement, and storage-proof inputs outside scope.
+- Document that this does not verify trie proofs, authenticate finality, establish operator independence, or authorize migration minting.
+
 # Changelog
 
 This changelog preserves the implementation history that previously lived in the README. The README now focuses on the public protocol overview, architecture, security model, and contributor quick start.
