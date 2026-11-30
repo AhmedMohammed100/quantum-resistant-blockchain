@@ -10,6 +10,12 @@ This changelog preserves the implementation history that previously lived in the
 
 ## Historical Implementation Phases
 
+### Phase 97 - Opt-in Ethereum Beacon Light-Client Verification Core
+
+- Add fork-scheduled sync-committee BLS verification, trusted-checkpoint bootstrap, finalized light-client update processing, and Capella+ execution payload header linkage.
+- Keep the verifier separate from QBC consensus and migration behavior; pin the optional `py_ecc` BLS implementation.
+- Cover generated valid/invalid signatures, fork index selection, bootstrap/update processing, and execution-header tampering; document remaining official-vector and independent-review gates.
+
 ### Phase 96 - Ethereum SSZ Merkle Branch Primitive
 
 - Add a strict generalized-index SSZ SHA-256 Merkle branch verifier with positive and adversarial tests.

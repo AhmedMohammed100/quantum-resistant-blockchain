@@ -148,6 +148,9 @@ class ChaosHarness:
             wallet_state_db_path=node_root / "wallet_state.db",
             difficulty=1,
             mining_reward=10,
+            # Harness scenarios intentionally use synthetic demo migration
+            # proofs; keep their isolated nodes out of public deployment mode.
+            deployment_mode="development",
             max_pending_transactions=(
                 self.base_config.max_pending_transactions
                 if max_pending_transactions is None

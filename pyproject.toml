@@ -8,7 +8,7 @@ requires-python = ">=3.11"
 qr-chain = "qr_blockchain.cli:main"
 
 [project.optional-dependencies]
-ethereum-proof = ["trie==4.0.0", "eth-hash[pycryptodome]==0.8.0"]
+ethereum-proof = ["trie==4.0.0", "eth-hash[pycryptodome]==0.8.0", "py_ecc==8.0.0"]
 
 [build-system]
 requires = ["setuptools>=68"]
