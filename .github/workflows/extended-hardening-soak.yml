@@ -37,6 +37,9 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Install optional Ethereum proof verification dependencies
+        run: python -m pip install '.[ethereum-proof]'
+
       - name: Compile package
         run: python -m compileall qr_blockchain
 

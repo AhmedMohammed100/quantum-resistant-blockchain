@@ -10,6 +10,12 @@ This changelog preserves the implementation history that previously lived in the
 
 ## Historical Implementation Phases
 
+### Phase 95 - Independent Ethereum Account Trie Proof Verification
+
+- Add optional, pinned ApeWorX py-trie and Ethereum Keccak dependencies.
+- Verify account inclusion proofs against a supplied state root and bind the decoded account RLP fields to the reported balance, nonce, storage root, and code hash.
+- Add generated-proof positive and tampering/shape negative tests; document that header authenticity and consensus finality remain outside this verifier.
+
 ### Phase 93 - Bitcoin UTXO Anchor Evidence
 
 - Add an offline verifier for matching Bitcoin Core UTXO scans and later active-chain observations from two operator captures.
