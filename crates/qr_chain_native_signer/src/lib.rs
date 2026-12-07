@@ -505,6 +505,20 @@ mod tests {
     }
 
     #[test]
+    fn deeply_nested_raw_value_json_is_rejected_without_stack_overflow() {
+        let mut nested = "1".to_string();
+        for _ in 0..400 {
+            let text = format!("{}{}{}", "[".repeat(120), nested, "]".repeat(120))
+                .replace('\\', "\\u005c")
+                .replace('"', "\\u0022");
+            nested = format!(r#"{{"$serde_json::private::RawValue":"{text}"}}"#);
+        }
+
+        let result = serde_json::from_str::<Value>(&nested);
+        assert!(result.is_err(), "nested RawValue JSON must hit the parser's recursion guard");
+    }
+
+    #[test]
     fn deterministic_test_signature_round_trips() {
         let keypair = generate_test_keypair("seed");
         let signature = sign_test(&keypair.public_key, b"hello");
