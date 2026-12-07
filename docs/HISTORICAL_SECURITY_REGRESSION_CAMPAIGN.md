@@ -32,6 +32,12 @@ The broader adversarial/security command also completed **85 tests: 83 passed, 2
 - [CodeQL run 46997481042](https://github.com/AhmedMohammed100/quantum-resistant-blockchain/actions/runs/46997481042) — succeeded.
 - [Dependency audit run 46997480921](https://github.com/AhmedMohammed100/quantum-resistant-blockchain/actions/runs/46997480921) — succeeded.
 
+### Newly disclosed `serde_json` parser advisories
+
+The first PR CI run found `serde_json 1.0.154` in the native signer's locked dependency graph and RustSec advisories RUSTSEC-2026-0650 (crafted untrusted JSON can bypass the nesting guard and exhaust the stack) and RUSTSEC-2026-0649 (RawValue deserialized from a map can skip JSON validation). QBC parses peer/native verification-batch JSON into `serde_json::Value`, so stack exhaustion is a relevant denial-of-service concern; the current code does not use `RawValue` directly.
+
+This stage raises the native crate's minimum to `serde_json 1.0.157`, updates its lockfile, and adds a regression based on RustSec's nested RawValue payload to the Rust test module. The dependency-audit workflow and native signer test job must both pass on the PR head before review is considered ready. This is remediation of an upstream dependency issue discovered during the stage, not a previously reported QBC exploit.
+
 ## CI regression gate added by this change
 
 The workflow now has a named **Historical security regressions** job. It runs the targeted reproductions above on every pull request and push to main, independent of the larger matrix. The job also runs `cargo test --locked -p qr_chain_native_signer` so the Rust FFI length checks are exercised in CI even when the local machine cannot build the extension.
