@@ -505,6 +505,24 @@ mod tests {
     }
 
     #[test]
+    fn deeply_nested_untrusted_batch_json_is_rejected_by_recursion_guard() {
+        let nested_public_key = format!(
+            "{}null{}",
+            "[".repeat(256),
+            "]".repeat(256)
+        );
+        let request = format!(
+            r#"{{"items":[{{"input_index":0,"message_hex":"","public_key":{nested_public_key},"signature":""}}]}}"#
+        );
+
+        let result = verify_native_batch_json(&request);
+        assert!(
+            result.is_err(),
+            "over-depth untrusted batch JSON must be rejected by the parser"
+        );
+    }
+
+    #[test]
     fn deterministic_test_signature_round_trips() {
         let keypair = generate_test_keypair("seed");
         let signature = sign_test(&keypair.public_key, b"hello");
