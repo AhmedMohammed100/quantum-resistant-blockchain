@@ -96,6 +96,9 @@ jobs:
             tests.node_service_chain_tests.NodeServiceChainTests.test_configured_provider_allowlist_accepts_explicitly_allowed_test_provider \
             tests.node_service_chain_tests.NodeServiceChainTests.test_rejects_cross_chain_replay -v
 
+      - name: Run native signer FFI regressions
+        run: cargo test --locked -p qr_chain_native_signer
+
   python-hardening:
     strategy:
       fail-fast: false
