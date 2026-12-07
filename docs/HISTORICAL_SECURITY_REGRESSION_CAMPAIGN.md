@@ -34,9 +34,9 @@ The broader adversarial/security command also completed **85 tests: 83 passed, 2
 
 ### Newly disclosed `serde_json` parser advisories
 
-The first PR CI run found `serde_json 1.0.154` in the native signer's locked dependency graph and RustSec advisories RUSTSEC-2026-0650 (crafted untrusted JSON can bypass the nesting guard and exhaust the stack) and RUSTSEC-2026-0649 (RawValue deserialized from a map can skip JSON validation). QBC parses peer/native verification-batch JSON into `serde_json::Value`, so stack exhaustion is a relevant denial-of-service concern; the current code does not use `RawValue` directly.
+The first PR CI run found `serde_json 1.0.154` in the native signer's locked dependency graph and RustSec advisories RUSTSEC-2026-0650 (crafted untrusted JSON can bypass the nesting guard and exhaust the stack) and RUSTSEC-2026-0649 (RawValue deserialized from a map can skip JSON validation). QBC parses untrusted native verification-batch JSON into typed Rust fields and `serde_json::Value`, making parser stack exhaustion a relevant denial-of-service concern. QBC does not deserialize `RawValue` directly, so the RawValue-specific advisory path is not currently exercised by production code; this stage treats the advisory as a dependency update and validates the actual QBC parser boundary with over-depth batch JSON.
 
-This stage raises the native crate's minimum to `serde_json 1.0.157`, updates its lockfile, and adds a regression based on RustSec's nested RawValue payload to the Rust test module. The dependency-audit workflow and native signer test job must both pass on the PR head before review is considered ready. This is remediation of an upstream dependency issue discovered during the stage, not a previously reported QBC exploit.
+This stage raises the native crate's minimum to `serde_json 1.0.157`, updates its lockfile from the crates.io index checksum, and adds a regression proving that deeply nested untrusted batch JSON is rejected by the parser rather than reaching signature verification. The dependency-audit workflow and native signer test job must both pass on the PR head before review is considered ready. This is remediation of an upstream dependency issue discovered during the stage, not a previously reported QBC exploit.
 
 ## CI regression gate added by this change
 
