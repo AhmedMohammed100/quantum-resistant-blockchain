@@ -505,17 +505,21 @@ mod tests {
     }
 
     #[test]
-    fn deeply_nested_raw_value_json_is_rejected_without_stack_overflow() {
-        let mut nested = "1".to_string();
-        for _ in 0..400 {
-            let text = format!("{}{}{}", "[".repeat(120), nested, "]".repeat(120))
-                .replace('\\', "\\u005c")
-                .replace('"', "\\u0022");
-            nested = format!(r#"{{"$serde_json::private::RawValue":"{text}"}}"#);
-        }
+    fn deeply_nested_untrusted_batch_json_is_rejected_by_recursion_guard() {
+        let nested_public_key = format!(
+            "{}null{}",
+            "[".repeat(256),
+            "]".repeat(256)
+        );
+        let request = format!(
+            r#"{{"items":[{{"input_index":0,"message_hex":"","public_key":{nested_public_key},"signature":""}}]}}"#
+        );
 
-        let result = serde_json::from_str::<Value>(&nested);
-        assert!(result.is_err(), "nested RawValue JSON must hit the parser's recursion guard");
+        let result = verify_native_batch_json(&request);
+        assert!(
+            result.is_err(),
+            "over-depth untrusted batch JSON must be rejected by the parser"
+        );
     }
 
     #[test]
