@@ -97,7 +97,7 @@ jobs:
             tests.node_service_chain_tests.NodeServiceChainTests.test_rejects_cross_chain_replay -v
 
       - name: Run native signer FFI regressions
-        run: cargo test --locked -p qr_chain_native_signer
+        run: cargo test --locked --manifest-path crates/qr_chain_native_signer/Cargo.toml
 
   python-hardening:
     strategy:
