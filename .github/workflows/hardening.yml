@@ -62,6 +62,40 @@ jobs:
           print("Installed wheel imports both built-in classical migration providers.")
           PY
 
+  historical-security-regressions:
+    name: Historical security regressions
+    runs-on: ubuntu-latest
+    env:
+      QR_CHAIN_DEPLOYMENT_MODE: test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install test dependencies
+        run: python -m pip install '.[ethereum-proof]'
+      - name: Exercise historical consensus, crypto, signer, and peer/API regressions
+        run: |
+          python -W error::ResourceWarning -m unittest \
+            tests.test_adversarial.AdversarialAndPropertyTests.test_consensus_rejects_inputless_transfer_mint_and_wrong_difficulty \
+            tests.test_adversarial.AdversarialAndPropertyTests.test_consensus_rejects_invalid_timestamp_genesis_and_malformed_second_signature \
+            tests.test_adversarial.AdversarialAndPropertyTests.test_imported_block_rejects_migration_claim_input_and_fee_bypasses \
+            tests.test_adversarial.AdversarialAndPropertyTests.test_migration_claim_input_and_fee_rules_are_enforced_outside_mempool \
+            tests.test_crypto_verification_hardening \
+            tests.test_crypto_backend_safety \
+            tests.test_xmss_security \
+            tests.test_xmss_signer_safety \
+            tests.test_api_security.ApiSecurityTests.test_privileged_post_authenticates_before_reading_body \
+            tests.test_api_security.ApiSecurityTests.test_rate_limited_public_post_does_not_read_body_or_keep_connection_open \
+            tests.test_api_concurrency \
+            tests.test_peer_nonce_storage \
+            tests.test_http_transport_hardening \
+            tests.node_service_chain_tests.NodeServiceChainTests.test_configured_provider_allowlist_rejects_deterministic_test_signatures \
+            tests.node_service_chain_tests.NodeServiceChainTests.test_configured_provider_allowlist_accepts_explicitly_allowed_test_provider \
+            tests.node_service_chain_tests.NodeServiceChainTests.test_rejects_cross_chain_replay -v
+
   python-hardening:
     strategy:
       fail-fast: false
