@@ -412,6 +412,22 @@ class V2NodeToNodeConsensusTests(unittest.TestCase):
             with self.subTest(field=field), self.assertRaisesRegex(V2SchemaError, "genesis block fields"):
                 create_node(self.manifest, malformed)
 
+    def test_genesis_difficulty_zero_and_non_genesis_fixed_positive_difficulty(self):
+        self.assertEqual(self.genesis["difficulty"], 0)
+
+        invalid_genesis = copy.deepcopy(self.genesis)
+        invalid_genesis["difficulty"] = DIFFICULTY_BITS
+        with self.assertRaisesRegex(V2SchemaError, "genesis block fields do not match"):
+            create_node(self.manifest, invalid_genesis)
+
+        valid_block = block_after(self.alice, self.genesis)
+        self.assertGreater(valid_block["difficulty"], 0)
+        wrong_difficulty = copy.deepcopy(valid_block)
+        wrong_difficulty["difficulty"] = DIFFICULTY_BITS - 1
+        with self.assertRaisesRegex(V2SchemaError, "does not match fixed network difficulty"):
+            self.alice.accept_block(wrong_difficulty)
+        self.alice.accept_block(valid_block)
+
 
 if __name__ == "__main__":
     unittest.main()

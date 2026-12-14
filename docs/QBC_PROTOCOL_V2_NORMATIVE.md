@@ -87,7 +87,7 @@ The v2 block wire object has exactly:
 - `height`: non-negative integer; genesis is height 0
 - `previous_hash`: 64 lowercase hex characters; genesis uses 64 zeroes
 - `timestamp_us`: non-negative integer microseconds
-- `difficulty`: positive integer fixed by the network manifest
+- `difficulty`: for non-genesis blocks, a positive integer equal to the network manifest's fixed `difficulty_bits`; genesis is the explicit exception and has difficulty exactly zero (see the genesis rule in the test-network profile)
 - `nonce`: non-negative integer
 - `miner`: validated address or a precisely specified genesis marker
 - `transactions`: ordered array of complete signed transaction wire objects
