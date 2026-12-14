@@ -1,10 +1,10 @@
 # QBC Master Security Findings Register
 
-**Assessment snapshot:** 2026-12-02  
-**Repository revision reviewed:** `72b19705c6fbfda666e7d7837da3c5bdf5f8ed90` (main after Beacon light-client PR #85)  
+**Assessment snapshot:** 2026-12-14  
+**Repository revision reviewed:** `9f1e08454cd5d6e79ce73bbe6c71eaa916b139ca` (main after historical regression PR #87)  
 **Assessment type:** Internal evidence reconciliation. This is not an independent audit, certification, formal verification, or production-readiness determination.
 
-This register consolidates unresolved findings and review gates recorded in the security, migration, cryptography, economics, and Beacon light-client reviews. It distinguishes observed implementation facts from risks that require validation. “Confirmed” means the stated behavior or historical defect is supported by repository evidence; it does not by itself mean an exploitable vulnerability is currently present.
+This register consolidates unresolved findings and review gates recorded in the security, migration, cryptography, economics, and Beacon light-client reviews. The Phase 1 reassessment at [PHASE1_P0_P1_SECURITY_REASSESSMENT_2026-12.md](PHASE1_P0_P1_SECURITY_REASSESSMENT_2026-12.md) rechecks every P0/P1 entry against main at the revision above and newer CI evidence. It distinguishes observed implementation facts from risks that require validation. “Confirmed” means the stated behavior or historical defect is supported by repository evidence; it does not by itself mean an exploitable vulnerability is currently present.
 
 ## Severity and status definitions
 
@@ -73,7 +73,7 @@ Priority is an internal triage recommendation, not an external severity rating. 
 ### QBC-MSR-005 — Native stateful verification fuzzing and FFI memory-safety evidence
 
 - **Severity / priority:** High / P1 for enabling native LMS/XMSS; Medium while paths remain unavailable/blocked.
-- **Classification / state:** Architectural concern; partial controls exist, native evidence incomplete.
+- **Classification / state:** Architectural concern; native CI control is implemented and the main-branch run succeeded. Release-specific build evidence and external review remain outstanding.
 - **Affected modules:** Rust/Python FFI, optional liboqs LMS/XMSS verification, native fuzz targets and ASan workflow.
 - **Potential impact:** Malformed native inputs may cause memory-safety failures or process termination despite Python-side validation. The current deterministic malformed-input tests do not establish arbitrary native-input safety.
 - **Reproduction / validation:** Run pinned patched-upstream native fuzz targets with LMS/XMSS enabled under ASan; exercise truncated/oversized keys and signatures, OID/parameter mismatch, malformed encodings, and FFI length boundaries. Retain corpus, sanitizer logs, upstream commit, compiler, and native runtime version.
@@ -157,7 +157,7 @@ Priority is an internal triage recommendation, not an external severity rating. 
 ### QBC-MSR-012 — v2 normative difficulty rule omits the genesis exception
 
 - **Severity / priority:** Medium / P1 before normative revision or activation.
-- **Classification / state:** Confirmed specification discrepancy; open clarification, not evidence of divergent current implementation.
+- **Classification / state:** Confirmed specification discrepancy; correction and focused regression are proposed in the Phase 1 reassessment branch. Independent implementation agreement remains open; this is not evidence of divergent current implementation.
 - **Affected files:** `docs/QBC_PROTOCOL_V2_NORMATIVE.md` block schema and `docs/QBC_PROTOCOL_V2_TESTNET_CONSENSUS.md` genesis/non-genesis rules.
 - **Potential impact:** The normative field table calls difficulty positive while the test-network profile requires genesis difficulty zero. Readers or independent implementations could apply inconsistent schema validation.
 - **Reproduction / validation:** Compare the normative block-field rule with test-network sections describing genesis and non-genesis difficulty; run independent schema/vector validation for both cases.
