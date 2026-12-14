@@ -39,6 +39,7 @@ def verify_chain(
     state_root_activation_height: int = 0,
     max_money: int | None = None,
     genesis_supply_cap: int | None = None,
+    emission_supply_cap: int | None = None,
     migration_supply_cap: int | None = None,
 ) -> dict[str, object]:
     """Replay a linear chain export without consulting node storage or service logic.
@@ -49,7 +50,7 @@ def verify_chain(
     """
     try:
         parsed = [Block.from_dict(item) if isinstance(item, dict) else item for item in blocks]
-        issued_supply = _verify_chain(
+        accounting = _verify_chain(
             parsed,
             chain_id=chain_id,
             subsidy_at_height=subsidy_at_height,
@@ -57,6 +58,7 @@ def verify_chain(
             state_root_activation_height=state_root_activation_height,
             max_money=max_money,
             genesis_supply_cap=genesis_supply_cap,
+            emission_supply_cap=emission_supply_cap,
             migration_supply_cap=migration_supply_cap,
         )
     except (KeyError, TypeError, ValueError, OverflowError) as error:
@@ -73,7 +75,17 @@ def verify_chain(
         "blocks_checked": len(parsed),
         "height": parsed[-1].index if parsed else -1,
         "best_head_hash": parsed[-1].block_hash if parsed else "",
-        "issued_supply": issued_supply,
+        "issued_supply": accounting["issued_supply"],
+        "category_issued_supply": accounting["category_issued_supply"],
+        "issuance_categories_reconcile": accounting["issuance_categories_reconcile"],
+        "utxo_supply": accounting["utxo_supply"],
+        "genesis_supply": accounting["genesis_supply"],
+        "subsidy_issued": accounting["subsidy_issued"],
+        "migration_minted": accounting["migration_minted"],
+        "transaction_fees": accounting["transaction_fees"],
+        "fees_paid_to_miners": accounting["fees_paid_to_miners"],
+        "fees_burned": accounting["fees_burned"],
+        "supply_reconciles": accounting["utxo_supply"] == accounting["issued_supply"],
         "checks": [
             "block hash, proof of work, chain id, height and parent linkage",
             "transaction identifiers, signatures, UTXO spends, fee accounting and double spends",
@@ -102,8 +114,9 @@ def _verify_chain(
     state_root_activation_height: int,
     max_money: int | None,
     genesis_supply_cap: int | None,
+    emission_supply_cap: int | None,
     migration_supply_cap: int | None,
-) -> int:
+) -> dict[str, int]:
     if not blocks:
         raise ValueError("Chain export contains no genesis block.")
     if difficulty < 0:
@@ -113,7 +126,11 @@ def _verify_chain(
     seen_tx_ids: set[str] = set()
     claimed_classical_addresses: set[str] = set()
     issued_supply = 0
+    genesis_supply = 0
+    subsidy_issued = 0
     migration_supply = 0
+    transaction_fees = 0
+    fees_paid_to_miners = 0
     parent_hash = "0" * 64
     parent_timestamp = -1.0
 
@@ -158,8 +175,9 @@ def _verify_chain(
             if genesis.kind != "transfer" or genesis.inputs or genesis.fee != 0 or genesis.timestamp != 0:
                 raise ValueError("Genesis allocation transaction fields are invalid.")
             _check_outputs(genesis, expected_height)
-            issued_supply = sum(output.amount for output in genesis.outputs)
-            if genesis_supply_cap is not None and issued_supply > genesis_supply_cap:
+            genesis_supply = sum(output.amount for output in genesis.outputs)
+            issued_supply = genesis_supply
+            if genesis_supply_cap is not None and genesis_supply > genesis_supply_cap:
                 raise ValueError("Genesis allocation exceeds the supplied genesis cap.")
             if max_money is not None and issued_supply > max_money:
                 raise ValueError("Genesis allocation exceeds the supplied max money cap.")
@@ -233,12 +251,17 @@ def _verify_chain(
                     utxos[(transaction.tx_id, output_index)] = output
                 block_fees += transaction.fee
 
-            expected_reward = int(subsidy_at_height(expected_height)) + block_fees
-            if sum(output.amount for output in reward.outputs) != expected_reward:
+            scheduled_subsidy = int(subsidy_at_height(expected_height))
+            expected_reward = scheduled_subsidy + block_fees
+            reward_amount = sum(output.amount for output in reward.outputs)
+            if reward_amount != expected_reward:
                 raise ValueError(f"Reward amount is invalid at height {expected_height}.")
             # Fees are transferred from existing inputs to the miner; only
             # the scheduled subsidy adds new supply.
-            issued_supply += int(subsidy_at_height(expected_height))
+            subsidy_issued += scheduled_subsidy
+            issued_supply += scheduled_subsidy
+            transaction_fees += block_fees
+            fees_paid_to_miners += reward_amount - scheduled_subsidy
             claimed_classical_addresses.update(claimed_in_block)
 
         if block.version >= 3 or expected_height >= state_root_activation_height:
@@ -247,6 +270,11 @@ def _verify_chain(
             if block.state_root and block.state_root != _state_root(utxos):
                 raise ValueError(f"State root mismatch at height {expected_height}.")
 
+        if emission_supply_cap is not None and subsidy_issued > emission_supply_cap:
+            raise ValueError("Scheduled emissions exceed the supplied emission cap.")
+        category_issued_supply = genesis_supply + subsidy_issued + migration_supply
+        if category_issued_supply != issued_supply:
+            raise ValueError(f"Issuance categories do not reconcile at height {expected_height}.")
         if max_money is not None and issued_supply > max_money:
             raise ValueError("Chain issuance exceeds the supplied max money cap.")
         if sum(output.amount for output in utxos.values()) != issued_supply:
@@ -259,7 +287,23 @@ def _verify_chain(
         parent_hash = block.block_hash
         parent_timestamp = float(block.timestamp)
 
-    return issued_supply
+    utxo_supply = sum(output.amount for output in utxos.values())
+    category_issued_supply = genesis_supply + subsidy_issued + migration_supply
+    fees_burned = transaction_fees - fees_paid_to_miners
+    if fees_burned < 0:
+        raise ValueError("Accounting reports more fees paid to miners than transactions paid.")
+    return {
+        "issued_supply": issued_supply,
+        "category_issued_supply": category_issued_supply,
+        "issuance_categories_reconcile": category_issued_supply == issued_supply,
+        "utxo_supply": utxo_supply,
+        "genesis_supply": genesis_supply,
+        "subsidy_issued": subsidy_issued,
+        "migration_minted": migration_supply,
+        "transaction_fees": transaction_fees,
+        "fees_paid_to_miners": fees_paid_to_miners,
+        "fees_burned": fees_burned,
+    }
 
 
 def _check_transaction_id(transaction: Transaction, height: int) -> None:
@@ -301,6 +345,7 @@ def verify_competing_chains(
     state_root_activation_height: int = 0,
     max_money: int | None = None,
     genesis_supply_cap: int | None = None,
+    emission_supply_cap: int | None = None,
     migration_supply_cap: int | None = None,
 ) -> dict[str, object]:
     """Independently replay candidate branches and report the node's fork choice.
@@ -343,6 +388,7 @@ def verify_competing_chains(
             state_root_activation_height=state_root_activation_height,
             max_money=max_money,
             genesis_supply_cap=genesis_supply_cap,
+            emission_supply_cap=emission_supply_cap,
             migration_supply_cap=migration_supply_cap,
         )
         if report.get("valid"):
