@@ -64,6 +64,8 @@ class IndependentChainVerifierTests(unittest.TestCase):
 
         accounting = service.supply_snapshot()
         self.assertTrue(report["supply_reconciles"])
+        self.assertTrue(report["issuance_categories_reconcile"])
+        self.assertEqual(report["category_issued_supply"], report["issued_supply"])
         self.assertEqual(report["genesis_supply"], accounting["genesis_supply"])
         self.assertEqual(report["subsidy_issued"], accounting["subsidy_issued"])
         self.assertEqual(report["migration_minted"], accounting["migration_minted"])
@@ -75,6 +77,7 @@ class IndependentChainVerifierTests(unittest.TestCase):
         self.assertEqual(report["genesis_supply"], 1_000)
         self.assertEqual(report["subsidy_issued"], 20)
         self.assertEqual(report["issued_supply"], 1_020)
+        self.assertEqual(report["category_issued_supply"], 1_020)
         self.assertEqual(report["utxo_supply"], 1_020)
 
     def test_independent_supply_replay_reconciles_migration_and_fee_accounting(self) -> None:
@@ -130,6 +133,7 @@ class IndependentChainVerifierTests(unittest.TestCase):
         self.assertEqual(report["genesis_supply"], 1_000)
         self.assertEqual(report["subsidy_issued"], 30)
         self.assertEqual(report["migration_minted"], 25)
+        self.assertEqual(report["category_issued_supply"], 1_055)
         self.assertEqual(report["transaction_fees"], 1)
         self.assertEqual(report["fees_paid_to_miners"], 1)
         self.assertEqual(report["fees_burned"], 0)
