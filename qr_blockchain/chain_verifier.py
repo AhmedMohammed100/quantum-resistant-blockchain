@@ -76,6 +76,8 @@ def verify_chain(
         "height": parsed[-1].index if parsed else -1,
         "best_head_hash": parsed[-1].block_hash if parsed else "",
         "issued_supply": accounting["issued_supply"],
+        "category_issued_supply": accounting["category_issued_supply"],
+        "issuance_categories_reconcile": accounting["issuance_categories_reconcile"],
         "utxo_supply": accounting["utxo_supply"],
         "genesis_supply": accounting["genesis_supply"],
         "subsidy_issued": accounting["subsidy_issued"],
@@ -270,6 +272,9 @@ def _verify_chain(
 
         if emission_supply_cap is not None and subsidy_issued > emission_supply_cap:
             raise ValueError("Scheduled emissions exceed the supplied emission cap.")
+        category_issued_supply = genesis_supply + subsidy_issued + migration_supply
+        if category_issued_supply != issued_supply:
+            raise ValueError(f"Issuance categories do not reconcile at height {expected_height}.")
         if max_money is not None and issued_supply > max_money:
             raise ValueError("Chain issuance exceeds the supplied max money cap.")
         if sum(output.amount for output in utxos.values()) != issued_supply:
@@ -283,11 +288,14 @@ def _verify_chain(
         parent_timestamp = float(block.timestamp)
 
     utxo_supply = sum(output.amount for output in utxos.values())
+    category_issued_supply = genesis_supply + subsidy_issued + migration_supply
     fees_burned = transaction_fees - fees_paid_to_miners
     if fees_burned < 0:
         raise ValueError("Accounting reports more fees paid to miners than transactions paid.")
     return {
         "issued_supply": issued_supply,
+        "category_issued_supply": category_issued_supply,
+        "issuance_categories_reconcile": category_issued_supply == issued_supply,
         "utxo_supply": utxo_supply,
         "genesis_supply": genesis_supply,
         "subsidy_issued": subsidy_issued,
