@@ -8,6 +8,13 @@ from pathlib import Path
 from qr_blockchain.chain_verifier import verify_chain, verify_competing_chains
 from qr_blockchain.chain_state import project_block_utxos, state_root_after_block, utxo_state_root
 from qr_blockchain.config import NodeConfig
+from qr_blockchain.migration import (
+    build_demo_classical_claim_address,
+    build_demo_classical_claim_proof,
+    build_demo_classical_claim_public_key,
+    classical_claim_message_bytes,
+)
+from qr_blockchain.models import Transaction, TxOutput
 from qr_blockchain.service import NodeService
 from qr_blockchain.signer import Wallet
 
@@ -54,6 +61,83 @@ class IndependentChainVerifierTests(unittest.TestCase):
         self.assertEqual(report["height"], 2)
         self.assertIn("UTXO conservation", " ".join(report["checks"]))
         self.assertTrue(report["limitations"])
+
+        accounting = service.supply_snapshot()
+        self.assertTrue(report["supply_reconciles"])
+        self.assertEqual(report["genesis_supply"], accounting["genesis_supply"])
+        self.assertEqual(report["subsidy_issued"], accounting["subsidy_issued"])
+        self.assertEqual(report["migration_minted"], accounting["migration_minted"])
+        self.assertEqual(report["issued_supply"], accounting["theoretical_supply"])
+        self.assertEqual(report["utxo_supply"], accounting["utxo_supply"])
+        self.assertEqual(report["transaction_fees"], accounting["transaction_fees"])
+        self.assertEqual(report["fees_paid_to_miners"], accounting["fees_paid_to_miners"])
+        self.assertEqual(report["fees_burned"], accounting["fees_burned"])
+        self.assertEqual(report["genesis_supply"], 1_000)
+        self.assertEqual(report["subsidy_issued"], 20)
+        self.assertEqual(report["issued_supply"], 1_020)
+        self.assertEqual(report["utxo_supply"], 1_020)
+
+    def test_independent_supply_replay_reconciles_migration_and_fee_accounting(self) -> None:
+        service, _ = self._chain()
+        public_key = build_demo_classical_claim_public_key("independent-supply-migration")
+        classical_address = build_demo_classical_claim_address(public_key)
+        service.seed_migration_source(
+            classical_address=classical_address,
+            provider_id="classical_claim_demo_v1",
+            source_network="legacy-test-ledger",
+            amount=25,
+            snapshot_ref="independent-supply-snapshot",
+        )
+        destination = Wallet("supply-destination").create_address()
+        claim = Transaction(
+            inputs=[],
+            outputs=[TxOutput(recipient=destination, amount=25)],
+            kind="migration_claim",
+            chain_id=service.config.chain_id,
+            signature_scheme="classical_claim_demo_v1",
+            metadata={
+                "classical_address": classical_address,
+                "classical_provider_id": "classical_claim_demo_v1",
+                "source_network": "legacy-test-ledger",
+                "snapshot_ref": "independent-supply-snapshot",
+                "classical_public_key": public_key,
+            },
+        )
+        claim.metadata["classical_signature"] = build_demo_classical_claim_proof(
+            public_key,
+            classical_claim_message_bytes(claim.migration_claim_payload()),
+        )
+        claim.finalize()
+        service.submit_transaction(claim)
+        service.mine_pending_transactions("verifier-miner")
+
+        blocks = service.store.path_to_root(service.store.best_head_hash())
+        report = verify_chain(
+            blocks,
+            chain_id=service.config.chain_id,
+            subsidy_at_height=lambda height: 10 if 1 <= height <= 3 else 0,
+            difficulty=service.config.difficulty,
+            state_root_activation_height=service.config.state_root_activation_height,
+            max_money=service.config.max_money,
+            genesis_supply_cap=service.config.genesis_supply_cap,
+            emission_supply_cap=service.config.emission_supply_cap,
+            migration_supply_cap=service.config.migration_pool_cap,
+        )
+        accounting = service.supply_snapshot()
+
+        self.assertTrue(report["valid"], report)
+        self.assertTrue(report["supply_reconciles"], report)
+        self.assertEqual(report["genesis_supply"], 1_000)
+        self.assertEqual(report["subsidy_issued"], 30)
+        self.assertEqual(report["migration_minted"], 25)
+        self.assertEqual(report["transaction_fees"], 1)
+        self.assertEqual(report["fees_paid_to_miners"], 1)
+        self.assertEqual(report["fees_burned"], 0)
+        self.assertEqual(report["issued_supply"], 1_055)
+        self.assertEqual(report["utxo_supply"], 1_055)
+        self.assertEqual(report["issued_supply"], accounting["theoretical_supply"])
+        self.assertEqual(report["utxo_supply"], accounting["utxo_supply"])
+        self.assertLessEqual(report["issued_supply"], accounting["max_money"])
 
     def test_rejects_parent_link_tampering_after_block_is_reminted(self) -> None:
         service, blocks = self._chain()
