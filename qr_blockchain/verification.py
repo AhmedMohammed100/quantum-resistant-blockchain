@@ -193,7 +193,11 @@ def verify_transaction_inputs(
             )
         )
 
-    worker_count = max_workers or min(len(tasks), max(1, os.cpu_count() or 1))
+    if max_workers is None:
+        worker_count = min(len(tasks), max(1, os.cpu_count() or 1))
+    else:
+        worker_count = min(len(tasks), max(1, max_workers))
+
     native_result = _verify_native_batch(
         signature_scheme=transaction.signature_scheme,
         signing_payload=signing_payload,
@@ -203,18 +207,28 @@ def verify_transaction_inputs(
     if native_result is not None:
         return native_result
 
-    if len(tasks) == 1 or worker_count <= 1:
-        ok, failure = _verify_one_input(
-            signature_scheme=transaction.signature_scheme,
-            signing_payload=signing_payload,
-            task=tasks[0],
-        )
+    if worker_count == 1:
+        checked_inputs = 0
+        for task in tasks:
+            ok, failure = _verify_one_input(
+                signature_scheme=transaction.signature_scheme,
+                signing_payload=signing_payload,
+                task=task,
+            )
+            checked_inputs += 1
+            if not ok:
+                return VerificationBatchResult(
+                    verified=False,
+                    checked_inputs=checked_inputs,
+                    worker_count=1,
+                    mode="single",
+                    failure=failure,
+                )
         return VerificationBatchResult(
-            verified=ok,
-            checked_inputs=1,
+            verified=True,
+            checked_inputs=checked_inputs,
             worker_count=1,
             mode="single",
-            failure=failure,
         )
 
     with ThreadPoolExecutor(max_workers=worker_count, thread_name_prefix="qbc-verify") as executor:
