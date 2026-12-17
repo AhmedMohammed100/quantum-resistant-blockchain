@@ -6,7 +6,7 @@ import importlib
 import os
 
 from .crypto import get_signature_verifier
-from .models import Transaction, TxOutput
+from .models import Transaction, TxInput, TxOutput
 
 
 @dataclass(frozen=True)
@@ -158,6 +158,40 @@ def verify_transaction_inputs(
 ) -> VerificationBatchResult:
     if not transaction.inputs:
         return VerificationBatchResult(verified=True, checked_inputs=0, worker_count=0, mode="empty")
+
+    if not isinstance(transaction.inputs, list):
+        return VerificationBatchResult(
+            verified=False,
+            checked_inputs=0,
+            worker_count=0,
+            mode="precheck",
+            failure="Transaction inputs must be an array.",
+        )
+    for input_index, tx_input in enumerate(transaction.inputs):
+        if not isinstance(tx_input, TxInput):
+            return VerificationBatchResult(
+                verified=False,
+                checked_inputs=0,
+                worker_count=0,
+                mode="precheck",
+                failure=f"input {input_index} must be a transaction input object",
+            )
+        if not isinstance(tx_input.prev_tx_id, str) or not tx_input.prev_tx_id:
+            return VerificationBatchResult(
+                verified=False,
+                checked_inputs=0,
+                worker_count=0,
+                mode="precheck",
+                failure=f"input {input_index} has a malformed transaction identifier",
+            )
+        if isinstance(tx_input.output_index, bool) or not isinstance(tx_input.output_index, int) or tx_input.output_index < 0:
+            return VerificationBatchResult(
+                verified=False,
+                checked_inputs=0,
+                worker_count=0,
+                mode="precheck",
+                failure=f"input {input_index} has a malformed output index",
+            )
 
     signing_payload = transaction.signing_payload()
     tasks: list[InputVerificationTask] = []
