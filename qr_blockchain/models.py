@@ -29,9 +29,17 @@ class TxInput:
 
     @staticmethod
     def from_dict(data: dict[str, object]) -> "TxInput":
+        if not isinstance(data, dict):
+            raise ValueError("Transaction input must be an object.")
+        prev_tx_id = data.get("prev_tx_id")
+        output_index = data.get("output_index")
+        if not isinstance(prev_tx_id, str) or not prev_tx_id:
+            raise ValueError("Transaction input prev_tx_id must be a non-empty string.")
+        if isinstance(output_index, bool) or not isinstance(output_index, int) or output_index < 0:
+            raise ValueError("Transaction input output_index must be a non-negative integer.")
         return TxInput(
-            prev_tx_id=str(data["prev_tx_id"]),
-            output_index=int(data["output_index"]),
+            prev_tx_id=prev_tx_id,
+            output_index=output_index,
             public_key=data.get("public_key", {}),
             signature=data.get("signature", {}),
         )
@@ -114,8 +122,14 @@ class Transaction:
 
     @staticmethod
     def from_dict(data: dict[str, object]) -> "Transaction":
+        if not isinstance(data, dict):
+            raise ValueError("Transaction must be an object.")
+        raw_inputs = data.get("inputs", [])
+        if not isinstance(raw_inputs, list):
+            raise ValueError("Transaction inputs must be an array.")
+        inputs = [TxInput.from_dict(item) for item in raw_inputs]
         transaction = Transaction(
-            inputs=[TxInput.from_dict(item) for item in data.get("inputs", [])],
+            inputs=inputs,
             outputs=[TxOutput.from_dict(item) for item in data.get("outputs", [])],
             kind=str(data.get("kind", "transfer")),
             chain_id=str(data.get("chain_id", "qr-chain-devnet")),
