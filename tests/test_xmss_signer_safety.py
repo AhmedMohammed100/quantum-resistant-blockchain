@@ -133,31 +133,28 @@ class XMSSSignerSafetyTests(unittest.TestCase):
             next_signature = restored.sign_for_address(address, b"post-process restart")
             self.assertGreater(next_signature.signature["leaf_index"], max(successful))
 
-    def test_failed_stateful_signing_requires_recovery_after_restart(self) -> None:
+    def test_failed_stateful_signing_burns_reserved_leaf_and_recovers_after_restart(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             db_path = Path(directory) / "wallet-state.sqlite3"
             signer = self.make_signer(db_path)
             address = signer.create_address()
 
+            # Failure before the provider consumes its reservation must still not
+            # make the allocated one-time leaf available to another signer.
             with patch.object(signer.provider, "sign_with_reservation", side_effect=RuntimeError("injected signer failure")):
                 with self.assertRaisesRegex(RuntimeError, "injected signer failure"):
-                    signer.sign_for_address(address, b"must not reuse")
+                    signer.sign_for_address(address, b"reserved leaf is burned")
 
             restored = self.make_signer(db_path)
             status = restored._state_store.wallet_key_statuses(label="xmss-safety-test")
-            self.assertTrue(status[0]["requires_recovery"])
-            with self.assertRaisesRegex(ValueError, "interrupted signing reservation"):
-                restored.sign_for_address(address, b"blocked until operator action")
+            self.assertEqual(status[0]["reservation"]["status"], "failed")
+            self.assertFalse(status[0]["requires_recovery"])
 
-            # The reserved XMSS leaf remains ambiguous after a failed attempt, so
-            # acknowledging recovery cannot make that state reusable.
-            with self.assertRaisesRegex(ValueError, "ambiguous; retire this key"):
-                restored._state_store.recover_wallet_key(
-                    "xmss-safety-test",
-                    address,
-                    "xmss_merkle_lamport_v1",
-                    note="regression test confirms ambiguous XMSS state is not reusable",
-                )
+            # The provider has atomically advanced next_index at reservation time;
+            # restart must sign with the next leaf, never retry the failed leaf.
+            result = restored.sign_for_address(address, b"safe after failed reservation")
+            self.assertEqual(result.signature["leaf_index"], 1)
+
 
 
 if __name__ == "__main__":
