@@ -260,3 +260,22 @@ class NodeServiceNetworkTests(NodeServiceTestSupport):
         self.assertFalse(report["passed"])
         self.assertEqual(report["distinct_groups"], 1)
 
+    def test_authenticated_peer_block_page_is_limited_in_sqlite(self) -> None:
+        service, _ = self.make_service()
+        service.config = replace(service.config, max_peer_blocks_per_request=1, difficulty=1)
+        service.create_genesis_block({"peer-page-address": 100})
+        service.mine_pending_transactions("peer-page-miner")
+        service.mine_pending_transactions("peer-page-miner")
+
+        with patch.object(service, "_authenticate_peer_envelope", return_value={}):
+            frame = service.authenticated_blocks({}, start_height=0)
+
+        self.assertEqual(len(frame["payload"]["blocks"]), 1)
+        self.assertEqual(frame["payload"]["blocks"][0]["index"], 0)
+
+    def test_authenticated_peer_block_query_rejects_sqlite_integer_overflow(self) -> None:
+        service, _ = self.make_service()
+        with patch.object(service, "_authenticate_peer_envelope") as authenticate:
+            with self.assertRaisesRegex(ValueError, "start height"):
+                service.authenticated_blocks({}, start_height=9223372036854775808)
+        authenticate.assert_not_called()
