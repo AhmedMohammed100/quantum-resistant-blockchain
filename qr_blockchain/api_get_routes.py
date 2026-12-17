@@ -11,10 +11,18 @@ class GetRoutesMixin:
         parsed = urlparse(self.path)
         path = parsed.path
         if path == "/health":
-            payload = self.service.operational_status()
-            status = HTTPStatus.OK if payload["status"] == "ok" else HTTPStatus.SERVICE_UNAVAILABLE
-            self._respond(status, payload)
+            # Keep the unauthenticated liveness/readiness surface deliberately
+            # coarse; the full operational report contains wallet, peer, and
+            # provider state and is available through authenticated /status.
+            health = self.service.operational_status()["status"]
+            status = HTTPStatus.OK if health == "ok" else HTTPStatus.SERVICE_UNAVAILABLE
+            self._respond(status, {"status": health})
             return
+
+        operator_only_paths = {"/status", "/wallets/status", "/crypto/performance", "/migration/economics-governance"}
+        if path in operator_only_paths or path.startswith("/operations/"):
+            if not self._authorize_operator():
+                return
         if path == "/status":
             self._respond(HTTPStatus.OK, self.service.operational_status())
             return
