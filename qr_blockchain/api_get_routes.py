@@ -299,12 +299,38 @@ class GetRoutesMixin:
             return
         if path == "/blocks":
             query = parse_qs(parsed.query)
-            start_height = int(query.get("start_height", ["0"])[0])
-            blocks = [block.to_dict() for block in self.service.get_blocks_from_height(start_height)]
-            self._respond(HTTPStatus.OK, {"blocks": blocks})
+            try:
+                start_height = int(query.get("start_height", ["0"])[0])
+                maximum = int(self.service.config.max_peer_blocks_per_request)
+                requested_limit = int(query.get("limit", [str(maximum)])[0])
+                if start_height < 0 or start_height > 9223372036854775807:
+                    raise ValueError("start_height must be a non-negative SQLite integer.")
+                if maximum <= 0:
+                    raise ValueError("Configured block page limit must be positive.")
+                if requested_limit <= 0:
+                    raise ValueError("limit must be a positive integer.")
+            except (TypeError, ValueError, OverflowError) as error:
+                self._respond(HTTPStatus.BAD_REQUEST, {"error": f"Invalid block range: {error}"})
+                return
+            limit = min(requested_limit, maximum)
+            blocks = [block.to_dict() for block in self.service.get_blocks_from_height(start_height, limit=limit)]
+            next_start_height = start_height + len(blocks) if len(blocks) == limit else None
+            self._respond(
+                HTTPStatus.OK,
+                {"blocks": blocks, "next_start_height": next_start_height, "page_limit": limit},
+            )
             return
         if path.startswith("/blocks/"):
-            height = int(path.split("/")[2])
+            parts = path.split("/")
+            try:
+                if len(parts) != 3 or not parts[2]:
+                    raise ValueError("height path must contain one integer.")
+                height = int(parts[2])
+                if height < 0 or height > 9223372036854775807:
+                    raise ValueError("height must be a non-negative SQLite integer.")
+            except (TypeError, ValueError, OverflowError) as error:
+                self._respond(HTTPStatus.BAD_REQUEST, {"error": f"Invalid block height: {error}"})
+                return
             block = self.service.get_block(height)
             if block is None:
                 self._respond(HTTPStatus.NOT_FOUND, {"error": "Block not found"})
