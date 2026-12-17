@@ -547,8 +547,10 @@ class PostRoutesMixin:
                     expected_protocol_version=self.service.config.peer_protocol_version,
                     expected_message_type="peer_blocks_request",
                 )
-                start_height = int(frame_payload.get("start_height", 0))
-                response = self.service.authenticated_blocks(auth, start_height)
+                raw_start_height = frame_payload.get("start_height", 0)
+                if isinstance(raw_start_height, bool) or not isinstance(raw_start_height, int):
+                    raise ValueError("Peer block request start height is invalid.")
+                response = self.service.authenticated_blocks(auth, raw_start_height)
             except ValueError as error:
                 self._respond(HTTPStatus.BAD_REQUEST, {"error": str(error)})
                 return
