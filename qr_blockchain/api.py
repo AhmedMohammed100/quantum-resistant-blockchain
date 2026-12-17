@@ -107,7 +107,7 @@ class NodeRequestHandler(GetRoutesMixin, PostRoutesMixin, BaseHTTPRequestHandler
         authorization = self.headers.get("Authorization", "")
         prefix = "Bearer "
         provided = authorization[len(prefix):].strip() if authorization.startswith(prefix) else ""
-        if not provided or not hmac.compare_digest(provided, expected):
+        if not provided or not hmac.compare_digest(provided.encode("utf-8"), expected.encode("utf-8")):
             self._respond(
                 HTTPStatus.UNAUTHORIZED,
                 {"error": "Operator authentication required."},

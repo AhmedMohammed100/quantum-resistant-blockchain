@@ -620,15 +620,23 @@ class NodeService:
         )
 
     def authenticated_blocks(self, envelope: dict[str, object], start_height: int) -> dict[str, object]:
-        if start_height < 0:
+        if (
+            isinstance(start_height, bool)
+            or not isinstance(start_height, int)
+            or start_height < 0
+            or start_height > 9223372036854775807
+        ):
             raise ValueError("Peer block request start height is invalid.")
+        limit = int(self.config.max_peer_blocks_per_request)
+        if limit <= 0:
+            raise ValueError("Maximum peer blocks per request must be positive.")
         self._authenticate_peer_envelope(
             envelope,
             expected_purpose="peer_blocks_v2",
             request_path="/peer/blocks",
             request_claims={"start_height": start_height},
         )
-        blocks = self.get_blocks_from_height(start_height)[: self.config.max_peer_blocks_per_request]
+        blocks = self.get_blocks_from_height(start_height, limit=limit)
         return self._build_peer_response_frame(
             message_type="peer_blocks_response",
             payload={"blocks": [block.to_dict() for block in blocks]},
@@ -656,8 +664,8 @@ class NodeService:
             "passed": minimum <= 0 or distinct_groups >= minimum,
         }
 
-    def get_blocks_from_height(self, start_height: int) -> list[Block]:
-        return self.store.blocks_from_height(start_height)
+    def get_blocks_from_height(self, start_height: int, *, limit: int | None = None) -> list[Block]:
+        return self.store.blocks_from_height(start_height, limit=limit)
 
     def get_block(self, height: int) -> Block | None:
         return self.store.block_at_height(height)

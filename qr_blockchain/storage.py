@@ -328,17 +328,23 @@ class SQLiteChainStore:
             return None
         return Block.from_dict(json.loads(row["body_json"]))
 
-    def blocks_from_height(self, start_height: int) -> list[Block]:
+    def blocks_from_height(self, start_height: int, *, limit: int | None = None) -> list[Block]:
+        if isinstance(start_height, bool) or not isinstance(start_height, int) or start_height < 0:
+            raise ValueError("Block query start height must be a non-negative integer.")
+        if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0):
+            raise ValueError("Block query limit must be a positive integer.")
+        query = """
+            SELECT body_json
+            FROM blocks
+            WHERE height >= ? AND canonical = 1
+            ORDER BY height ASC
+        """
+        params: tuple[int, ...] = (start_height,)
+        if limit is not None:
+            query += " LIMIT ?"
+            params = (start_height, limit)
         with self._connect() as connection:
-            rows = connection.execute(
-                """
-                SELECT body_json
-                FROM blocks
-                WHERE height >= ? AND canonical = 1
-                ORDER BY height ASC
-                """,
-                (start_height,),
-            ).fetchall()
+            rows = connection.execute(query, params).fetchall()
         return [Block.from_dict(json.loads(row["body_json"])) for row in rows]
 
     def canonical_chain(self) -> list[Block]:

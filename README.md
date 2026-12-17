@@ -41,15 +41,23 @@ python -m qr_blockchain migration-finality-fraud
 
 The node starts an HTTP API on `127.0.0.1:8080` by default. Runtime state is stored under `data/` unless overridden with environment variables.
 
-The default development bind is loopback-only. Privileged POST operations (mining,
-peer administration, migration administration, snapshot signing/recovery, sync,
-genesis, and operational artifacts) require `Authorization: Bearer <token>` when
-the node is exposed beyond loopback or when `QR_CHAIN_DEPLOYMENT_MODE` is not
-`development`/ `test`. Configure `QR_CHAIN_API_AUTH_TOKEN` for those deployments.
+The default development bind is loopback-only. Privileged POST operations
+(mining, peer administration, migration administration, snapshot signing/recovery,
+sync, genesis, and artifact validation) and sensitive GET operations (all
+`/operations/*`, `/status`, `/wallets/status`, `/crypto/performance`, and the
+signed migration economics manifest) require `Authorization: Bearer <token>`
+when the node is exposed beyond loopback or when
+`QR_CHAIN_DEPLOYMENT_MODE` is not `development`/`test`. Configure
+`QR_CHAIN_API_AUTH_TOKEN` for those deployments. Public `GET /health` returns
+only a coarse status; `GET /status` is operator-authenticated.
+
 The public `POST /transactions` endpoint remains available for transaction
 submission and is rate-limited. Non-development deployments must configure
 `QR_CHAIN_TRANSACTION_RATE_LIMIT_REDIS_URL`; the endpoint fails closed with
-HTTP 503 if the shared limiter is missing or unavailable.
+HTTP 503 if the shared limiter is missing or unavailable. Public
+`GET /blocks?start_height=0&limit=128` returns a bounded page, capped by
+`QR_CHAIN_MAX_PEER_BLOCKS_PER_REQUEST`, and includes `next_start_height` when
+another page may be available.
 
 ## Production deployment security gate
 
