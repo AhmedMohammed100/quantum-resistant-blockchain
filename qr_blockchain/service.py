@@ -620,7 +620,12 @@ class NodeService:
         )
 
     def authenticated_blocks(self, envelope: dict[str, object], start_height: int) -> dict[str, object]:
-        if isinstance(start_height, bool) or not isinstance(start_height, int) or start_height < 0:
+        if (
+            isinstance(start_height, bool)
+            or not isinstance(start_height, int)
+            or start_height < 0
+            or start_height > 9223372036854775807
+        ):
             raise ValueError("Peer block request start height is invalid.")
         limit = int(self.config.max_peer_blocks_per_request)
         if limit <= 0:
