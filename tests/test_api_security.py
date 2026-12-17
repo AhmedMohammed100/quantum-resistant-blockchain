@@ -270,3 +270,20 @@ class ApiSecurityTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_peer_block_route_rejects_non_integer_height_without_service_call(self) -> None:
+        handler, capture = self.make_handler(
+            bind_host="127.0.0.1",
+            deployment_mode="development",
+            token="",
+        )
+        handler.path = "/peer/blocks"
+        handler.service.config.peer_protocol_version = "qr-peer-v1"
+        handler._read_json = Mock(return_value={"frame": "ignored"})
+        handler.service.authenticated_blocks = Mock(side_effect=AssertionError("invalid peer height must not reach service"))
+
+        with patch("qr_blockchain.api_post_routes.parse_peer_frame", return_value=({"start_height": 1.5}, {})):
+            handler.do_POST()
+
+        handler.service.authenticated_blocks.assert_not_called()
+        self.assertEqual(capture.calls[-1][0].value, 400)
