@@ -56,5 +56,32 @@ class SQLiteRecoveryTests(unittest.TestCase):
             self.assertEqual(result, "ok")
 
 
+    def test_block_range_query_applies_limit_in_storage(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="qbc-block-page-") as directory:
+            root = Path(directory)
+            service = NodeService(
+                NodeConfig(
+                    db_path=root / "chain.db",
+                    wallet_state_db_path=root / "wallet.db",
+                    difficulty=1,
+                    mining_reward=10,
+                    chain_id="block-page-test-chain",
+                )
+            )
+            service.create_genesis_block({"block-page-address": 100})
+            service.mine_pending_transactions("block-page-miner")
+            service.mine_pending_transactions("block-page-miner")
+
+            page = service.store.blocks_from_height(0, limit=2)
+
+            self.assertEqual([block.index for block in page], [0, 1])
+            self.assertEqual(
+                [block.index for block in service.store.blocks_from_height(2, limit=2)],
+                [2],
+            )
+            with self.assertRaisesRegex(ValueError, "positive integer"):
+                service.store.blocks_from_height(0, limit=0)
+
+
 if __name__ == "__main__":
     unittest.main()
