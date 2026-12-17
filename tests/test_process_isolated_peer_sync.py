@@ -82,6 +82,22 @@ def _request_json(
         return json.loads(response.read().decode("utf-8"))
 
 
+def _request_all_blocks(url: str) -> list[dict[str, object]]:
+    blocks: list[dict[str, object]] = []
+    start_height = 0
+    while True:
+        page = _request_json(url, f"/blocks?start_height={start_height}&limit=32")
+        page_blocks = page.get("blocks", [])
+        if not isinstance(page_blocks, list):
+            raise AssertionError("Block page response must contain a blocks list.")
+        blocks.extend(page_blocks)
+        next_start = page.get("next_start_height")
+        if next_start is None:
+            return blocks
+        if isinstance(next_start, bool) or not isinstance(next_start, int) or next_start <= start_height:
+            raise AssertionError("Block page did not advance to a valid next height.")
+        start_height = next_start
+
 def _stop_processes(processes) -> None:
     for process in reversed(processes):
         if process.is_alive():
@@ -241,7 +257,7 @@ class ProcessIsolatedPeerSyncTests(unittest.TestCase):
 
                     duration_seconds = time.perf_counter() - started
                     leader_summary = _request_json(leader_url, "/chain/summary")
-                    leader_blocks = _request_json(leader_url, "/blocks")["blocks"]
+                    leader_blocks = _request_all_blocks(leader_url)
                     verifier_report = verify_chain(
                         leader_blocks,
                         chain_id=chain_id,
@@ -268,7 +284,7 @@ class ProcessIsolatedPeerSyncTests(unittest.TestCase):
                             _request_json(node_url, f"/addresses/{sender_address}/balance")["amount"],
                             sender_balance,
                         )
-                        self.assertEqual(_request_json(node_url, "/blocks")["blocks"], leader_blocks)
+                        self.assertEqual(_request_all_blocks(node_url), leader_blocks)
 
                     report = {
                         "soak_version": 1,
