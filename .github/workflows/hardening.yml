@@ -201,7 +201,7 @@ jobs:
       QR_CHAIN_MLDSA_BACKEND_MODULE: qr_chain_mldsa_backend
       QR_CHAIN_MLDSA_OQS_MECHANISM: ML-DSA-65
       PYOQS_VERSION: "0.16.0"
-      OQS_INSTALL_PATH: ${{ runner.temp }}/qbc-liboqs-install
+      OQS_INSTALL_PATH: ${{ github.workspace }}/.native/qbc-liboqs-install
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
