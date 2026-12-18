@@ -210,6 +210,11 @@ jobs:
         with:
           toolchain: stable
 
+      - name: Record native toolchain versions
+        run: |
+          echo "RUSTC_VERSION=$(rustc --version)" >> "$GITHUB_ENV"
+          echo "CARGO_VERSION=$(cargo --version)" >> "$GITHUB_ENV"
+
       - name: Install Python test and audit dependencies
         run: |
           python -m pip install '.[ethereum-proof]'
@@ -285,8 +290,6 @@ jobs:
           SECURITY_CARGO_TEST_OUTCOME: ${{ steps.cargo_tests.outputs.outcome || 'not-run' }}
           SECURITY_PIP_AUDIT_OUTCOME: ${{ steps.pip_audit.outputs.outcome || 'not-run' }}
           SECURITY_CARGO_AUDIT_OUTCOME: ${{ steps.cargo_audit.outputs.outcome || 'not-run' }}
-          RUSTC_VERSION: ${{ steps.rust_toolchain.outputs.rustc_version }}
-          CARGO_VERSION: ${{ steps.rust_toolchain.outputs.cargo_version }}
           PIP_AUDIT_VERSION: "2.10.1"
           CARGO_AUDIT_VERSION: "0.22.2"
         run: |
