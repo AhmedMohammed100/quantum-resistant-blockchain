@@ -98,6 +98,9 @@ jobs:
             tests.node_service_chain_tests.NodeServiceChainTests.test_configured_provider_allowlist_accepts_explicitly_allowed_test_provider \
             tests.node_service_chain_tests.NodeServiceChainTests.test_rejects_cross_chain_replay -v
 
+      - name: Verify native cryptographic source and build pins
+        run: python -m unittest tests.test_native_crypto_build_pins -v
+
       - name: Run native signer FFI regressions
         run: cargo test --locked --manifest-path crates/qr_chain_native_signer/Cargo.toml
 
