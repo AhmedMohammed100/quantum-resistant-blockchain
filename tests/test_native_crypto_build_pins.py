@@ -64,7 +64,7 @@ class NativeCryptoBuildPinTests(unittest.TestCase):
             "-DOQS_ENABLE_SIG_STFL_XMSS=ON",
             "-DOQS_HAZARDOUS_EXPERIMENTAL_ENABLE_SIG_STFL_KEY_SIG_GEN=OFF",
             "nightly-2026-11-15",
-            "cargo-fuzz --locked --version 0.13.2",
+            "cargo install --locked cargo-fuzz --version 0.13.2",
         ):
             with self.subTest(option=option):
                 self.assertIn(option, workflow)
