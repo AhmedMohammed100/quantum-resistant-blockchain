@@ -98,6 +98,9 @@ jobs:
             tests.node_service_chain_tests.NodeServiceChainTests.test_configured_provider_allowlist_accepts_explicitly_allowed_test_provider \
             tests.node_service_chain_tests.NodeServiceChainTests.test_rejects_cross_chain_replay -v
 
+      - name: Verify native cryptographic source and build pins
+        run: python -m unittest tests.test_native_crypto_build_pins -v
+
       - name: Run native signer FFI regressions
         run: cargo test --locked --manifest-path crates/qr_chain_native_signer/Cargo.toml
 
@@ -192,12 +195,13 @@ jobs:
         run: python -W error::ResourceWarning -m unittest tests.test_protocol_v2_downgrade -v
 
   mldsa65-official-acvp:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       QR_CHAIN_DEPLOYMENT_MODE: test
       QR_CHAIN_MLDSA_BACKEND_MODULE: qr_chain_mldsa_backend
       QR_CHAIN_MLDSA_OQS_MECHANISM: ML-DSA-65
       PYOQS_VERSION: "0.16.0"
+      OQS_INSTALL_PATH: ${{ github.workspace }}/.native/qbc-liboqs-install
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -207,17 +211,67 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Check out pinned native liboqs 0.16.0 source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: open-quantum-safe/liboqs
+          ref: 5a1a854b0dc9f2141bdc771c555ee60c37950183
+          path: third_party/liboqs
+          persist-credentials: false
+
       - name: Set up Go for independent ML-DSA verification
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "1.22.x"
 
+      - name: Configure and build pinned native liboqs profile
+        shell: bash
+        run: |
+          set -euo pipefail
+          gcc-13 --version
+          g++-13 --version
+          cmake --version
+          ninja --version
+          CC=gcc-13 CXX=g++-13 cmake -S third_party/liboqs -B "$RUNNER_TEMP/qbc-liboqs-build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$OQS_INSTALL_PATH" \
+            -DBUILD_SHARED_LIBS=ON \
+            -DOQS_BUILD_ONLY_LIB=ON \
+            -DOQS_USE_OPENSSL=OFF \
+            -DOQS_MINIMAL_BUILD=SIG_ml_dsa_65 \
+            -DOQS_ENABLE_SIG_ML_DSA=ON \
+            -DOQS_ENABLE_SIG_ml_dsa_65=ON
+          cmake --build "$RUNNER_TEMP/qbc-liboqs-build" --parallel 2
+          cmake --install "$RUNNER_TEMP/qbc-liboqs-build"
+
       - name: Build pinned CIRCL ML-DSA-65 helper
         working-directory: conformance/go
         run: go build -mod=readonly -o "$RUNNER_TEMP/qbc-circl-mldsa-crosscheck" ./cmd/mldsa-crosscheck
 
-      - name: Install pinned liboqs-python and native runtime
+      - name: Install pinned liboqs-python binding
         run: python -m pip install --upgrade "liboqs-python==0.16.0.2"
+
+      - name: Verify actual native library and enabled mechanisms
+        run: |
+          python - <<'PY'
+          import importlib.metadata
+          import oqs
+
+          native_version = oqs.native().OQS_version()
+          if isinstance(native_version, bytes):
+              native_version = native_version.decode("ascii")
+          binding_version = importlib.metadata.version("liboqs-python")
+          mechanisms = oqs.get_enabled_sig_mechanisms()
+          if binding_version != "0.16.0.2":
+              raise SystemExit(f"Unexpected liboqs-python version: {binding_version}")
+          if native_version != "0.16.0":
+              raise SystemExit(f"Unexpected native liboqs version: {native_version}")
+          if "ML-DSA-65" not in mechanisms:
+              raise SystemExit("Pinned native build does not enable ML-DSA-65")
+          print(f"liboqs-python: {binding_version}")
+          print(f"native liboqs: {native_version}")
+          print(f"enabled ML-DSA mechanisms: {[m for m in mechanisms if m.startswith('ML-DSA')]}")
+          PY
 
       - name: Download pinned official NIST ACVP vectors
         shell: bash
@@ -256,9 +310,14 @@ jobs:
           import json
           import os
           from pathlib import Path
+          import oqs
           from qr_blockchain.crypto import get_signature_provider
 
           status = get_signature_provider("mldsa65_oqs_v1").backend_status()
+          native_liboqs_version = oqs.native().OQS_version()
+          if isinstance(native_liboqs_version, bytes):
+              native_liboqs_version = native_liboqs_version.decode("ascii")
+          native_build_profile = json.loads(Path("native-crypto-build-lock.json").read_text(encoding="utf-8"))["profiles"]["mldsa65-ci"]
           if status.get("available") is not True or status.get("selected_mechanism") != "ML-DSA-65":
               raise SystemExit(f"Expected an available real ML-DSA-65 provider, got {status!r}")
 
@@ -273,6 +332,8 @@ jobs:
               "provider": "mldsa65_oqs_v1",
               "mechanism": "ML-DSA-65",
               "liboqs_python_version": "0.16.0.2",
+              "native_liboqs_version": native_liboqs_version,
+              "native_build_profile": native_build_profile,
               "independent_implementation": "github.com/cloudflare/circl/sign/mldsa/mldsa65",
               "circl_version": "v1.6.0",
               "fips204_public_key_bytes": 1952,
