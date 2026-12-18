@@ -229,14 +229,14 @@ jobs:
           g++-13 --version
           cmake --version
           ninja --version
-          CC=gcc-13 CXX=g++-13 cmake -S third_party/liboqs -B "$RUNNER_TEMP/qbc-liboqs-build" -G Ninja \\
-            -DCMAKE_BUILD_TYPE=Release \\
-            -DCMAKE_INSTALL_PREFIX="$OQS_INSTALL_PATH" \\
-            -DBUILD_SHARED_LIBS=ON \\
-            -DOQS_BUILD_ONLY_LIB=ON \\
-            -DOQS_USE_OPENSSL=OFF \\
-            -DOQS_MINIMAL_BUILD=SIG_ml_dsa_65 \\
-            -DOQS_ENABLE_SIG_ML_DSA=ON \\
+          CC=gcc-13 CXX=g++-13 cmake -S third_party/liboqs -B "$RUNNER_TEMP/qbc-liboqs-build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$OQS_INSTALL_PATH" \
+            -DBUILD_SHARED_LIBS=ON \
+            -DOQS_BUILD_ONLY_LIB=ON \
+            -DOQS_USE_OPENSSL=OFF \
+            -DOQS_MINIMAL_BUILD=SIG_ml_dsa_65 \
+            -DOQS_ENABLE_SIG_ML_DSA=ON \
             -DOQS_ENABLE_SIG_ml_dsa_65=ON
           cmake --build "$RUNNER_TEMP/qbc-liboqs-build" --parallel 2
           cmake --install "$RUNNER_TEMP/qbc-liboqs-build"
