@@ -68,7 +68,7 @@ Priority is an internal triage recommendation, not an external severity rating. 
 - **Recommended remediation:** Fail closed on provider/profile mismatch, make production configuration reject reference/test-only providers, expose actual native runtime and enabled mechanisms, and use precise provider names/documentation. Do not claim standards compliance without evidence.
 - **Acceptance criteria:** Negative tests show no insecure fallback; production-mode tests reject test/reference backends; diagnostics identify the loaded implementation and native version; independent review validates boundary behavior.
 - **External review required:** Yes — independent cryptographic implementation review for production claims.
-- **Source evidence:** `docs/CRYPTO_IMPLEMENTATION_SECURITY_AUDIT_2026-11.md`; `docs/HARDENING_MILESTONE_1.md`.
+- **Source evidence:** `docs/CRYPTO_IMPLEMENTATION_SECURITY_AUDIT_2026-11.md`; `docs/HARDENING_MILESTONE_1.md`; `tests/test_mldsa65_hardening.py`.
 
 ### QBC-MSR-005 — Native stateful verification fuzzing and FFI memory-safety evidence
 
@@ -85,7 +85,7 @@ Priority is an internal triage recommendation, not an external severity rating. 
 ### QBC-MSR-006 — ML-DSA-65 evidence does not cover all implementation assurance
 
 - **Severity / priority:** Medium / P1 before production claims.
-- **Classification / state:** Architectural concern; partially covered by ACVP signature-verification vectors and cross-implementation tests.
+- **Classification / state:** Architectural concern; partially covered by ACVP signature-verification vectors, cross-implementation tests, and deterministic negative tests for malformed public/private keys, truncated inputs, mechanism mismatch, and native verifier exceptions.
 - **Affected modules:** ML-DSA-65 provider initialization, key parsing, signing/verification, optional liboqs runtime, CI workflows.
 - **Potential impact:** Gaps in malformed-key handling, provider initialization failures, or untested operation groups can remain despite successful signature-verification vectors. Passing vectors is not FIPS 204 certification.
 - **Reproduction / validation:** Verify retained successful CI artifacts for official vectors and cross-implementation tests; test malformed public/private keys, parameter mismatch, provider-init failure, truncated/oversized inputs, and no-fallback behavior. Identify which KAT/key-generation/signing groups are and are not covered.
@@ -112,7 +112,7 @@ Priority is an internal triage recommendation, not an external severity rating. 
 - **Classification / state:** Confirmed configuration behavior plus architectural concern; partially mitigated by public readiness checks and profile pinning.
 - **Affected modules:** `qr_blockchain/config.py`, snapshot import/approval, `qr_blockchain/service.py`, migration profile builder, readiness reporting.
 - **Potential impact:** Signature enforcement defaults off in the base config; a configured reviewer quorum value is not itself proof that each imported snapshot has multiple independent, retained attestations. A signature proves signer identity, not source-chain truth. Unsafe configuration or weak source provenance could approve poisoned data.
-- **Reproduction / validation:** Test import with signatures disabled, empty trust list, untrusted signer, one signer against configured quorum >1, seeded local stub, and signature-valid but source-false data. Confirm public production readiness blocks unsafe settings and inspect persisted artifacts for distinct reviewer identities and signed scope.
+- **Reproduction / validation:** Test import with signatures disabled, empty trust list, untrusted signer, one signer against configured quorum >1, seeded local stub, and signature-valid but source-false data. `tests/test_snapshot.py` now verifies that a signed snapshot remains blocked when quorum is configured above the one-attestation schema. Confirm public production readiness blocks unsafe settings and inspect persisted artifacts for distinct reviewer identities and signed scope.
 - **Recommended remediation:** Keep public readiness fail-closed; make enforced signer/quorum semantics explicit, persist reviewer attestations bound to snapshot digest and approval action, define independence/trust rotation, and independently reconcile source-chain evidence.
 - **Acceptance criteria:** Unsafe imports/configurations are rejected in public mode; required quorum is enforced and auditable; provenance validation has independently checked anchors; tests cover signer rotation, revocation, and poisoned-source cases.
 - **External review required:** Yes — governance, migration, and source-chain review.
