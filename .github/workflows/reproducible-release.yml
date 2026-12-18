@@ -204,6 +204,13 @@ jobs:
         with:
           python-version: "3.11.18"
 
+      - name: Prepare report evidence paths
+        run: |
+          mkdir -p "$RUNNER_TEMP/security-report"
+          : > "$RUNNER_TEMP/python-tests.log"
+          printf "[]\\n" > "$RUNNER_TEMP/security-report/pip-audit.json"
+          printf "{}\\n" > "$RUNNER_TEMP/security-report/cargo-audit.json"
+
       - name: Set up Rust
         id: rust_toolchain
         uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
