@@ -86,6 +86,8 @@ class MLDSA65RuntimeHardeningTests(unittest.TestCase):
             ({**valid_public_key, "public_key_hex": "00"}, valid_signature),
             (valid_public_key, {**valid_signature, "signature_hex": "not-hex"}),
             (valid_public_key, {**valid_signature, "signature_hex": "00"}),
+            ({**valid_public_key, "public_key_hex": bytes(4096).hex()}, valid_signature),
+            (valid_public_key, {**valid_signature, "signature_hex": bytes(4096).hex()}),
         )
         with patch.object(mldsa, "_load_oqs", return_value=_FakeMLDSAOQS()):
             provider = get_signature_verifier("mldsa65_oqs_v1")
@@ -139,6 +141,24 @@ class MLDSA65RuntimeHardeningTests(unittest.TestCase):
         with patch.object(mldsa, "_load_oqs", return_value=_FakeMLDSAOQS()):
             with self.assertRaisesRegex(ValueError, "non-hexadecimal"):
                 mldsa.sign(keypair, b"message")
+
+
+    def test_provider_initialization_failure_is_a_controlled_verification_failure(self) -> None:
+        provider = get_signature_verifier("mldsa65_oqs_v1")
+        public_key = {
+            "library": "oqs",
+            "mechanism": "ML-DSA-65",
+            "public_key_hex": b"valid-public-key".hex(),
+        }
+        signature = {
+            "library": "oqs",
+            "mechanism": "ML-DSA-65",
+            "signature_hex": b"valid-signature".hex(),
+        }
+        with patch.object(mldsa, "_load_oqs", side_effect=RuntimeError("native provider initialization failed")) as load:
+            self.assertFalse(provider.verify(b"message", signature, public_key))
+        load.assert_called_once_with()
+
 
 
 if __name__ == "__main__":
