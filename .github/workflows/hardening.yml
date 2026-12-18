@@ -85,6 +85,8 @@ jobs:
             tests.test_adversarial.AdversarialAndPropertyTests.test_migration_claim_input_and_fee_rules_are_enforced_outside_mempool \
             tests.test_crypto_verification_hardening \
             tests.test_crypto_backend_safety \
+            tests.test_mldsa65_hardening \
+            tests.test_snapshot.MigrationSnapshotTests.test_configured_multi_reviewer_quorum_fails_closed_with_single_signer_schema \
             tests.test_xmss_security \
             tests.test_xmss_signer_safety \
             tests.test_api_security.ApiSecurityTests.test_privileged_post_authenticates_before_reading_body \
