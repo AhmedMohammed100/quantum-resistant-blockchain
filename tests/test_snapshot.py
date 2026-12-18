@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 import shutil
 import unittest
@@ -254,6 +255,37 @@ class MigrationSnapshotTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "not trusted"):
             restricted.import_migration_snapshot(signed)
+
+
+    def test_configured_multi_reviewer_quorum_fails_closed_with_single_signer_schema(self) -> None:
+        service = self.make_service()
+        service.config = replace(
+            service.config,
+            migration_require_snapshot_signatures=True,
+            migration_snapshot_reviewer_quorum=2,
+        )
+        address = self.demo_address("single-reviewer-schema")
+        signed = service.sign_migration_snapshot(
+            {
+                "source_network": "legacy-demo-ledger",
+                "snapshot_ref": "single-reviewer-quorum-regression",
+                "generated_at": 108.0,
+                "entries": [
+                    {"classical_address": address, "provider_id": "classical_claim_demo_v1", "amount": 5},
+                ],
+            }
+        )
+        service.import_migration_snapshot(signed)
+
+        readiness = service.migration_snapshot_attestation_readiness()
+
+        self.assertEqual(readiness["required_reviewer_quorum"], 2)
+        self.assertEqual(readiness["ready_snapshot_count"], 0)
+        self.assertEqual(readiness["blocked_snapshot_count"], 1)
+        snapshot = readiness["snapshots"][0]
+        self.assertEqual(snapshot["observed_attestation_count"], 1)
+        self.assertFalse(snapshot["ready"])
+        self.assertIn("multi_reviewer_attestation_storage_not_enabled", snapshot["blockers"])
 
 
 if __name__ == "__main__":
