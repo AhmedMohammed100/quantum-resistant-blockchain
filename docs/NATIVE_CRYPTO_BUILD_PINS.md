@@ -8,7 +8,7 @@ The ML-DSA runtime profile pins:
 
 - `liboqs-python==0.16.0.2` (tag commit `64c76ad0a80d6c69f2003219eb27b253782a3d68`).
 - Native `liboqs 0.16.0` (tag commit `5a1a854b0dc9f2141bdc771c555ee60c37950183`).
-- A release CMake build using Ninja, shared libraries, `OQS_BUILD_ONLY_LIB=ON`, `OQS_USE_OPENSSL=OFF`, and a minimal build containing only `SIG_ml_dsa_65`. The profile enables the ML-DSA family and ML-DSA-65 explicitly.
+- A release CMake build on `ubuntu-24.04` using GCC/G++ 13 and Ninja, shared libraries, `OQS_BUILD_ONLY_LIB=ON`, `OQS_USE_OPENSSL=OFF`, and a minimal build containing only `SIG_ml_dsa_65`. The profile enables the ML-DSA family and ML-DSA-65 explicitly. CI records the loaded native version, binding version, and complete lock profile with its cross-implementation artifact.
 
 The binding is pinned in `requirements-oqs.txt`. CI should build the pinned native source itself and set `OQS_INSTALL_PATH` to that installation before importing `oqs`; this prevents a runner's system-wide library from silently satisfying the runtime dependency. `PYOQS_VERSION=0.16.0` remains set because the binding uses it when bootstrapping a missing library. It is not the source pin; the checkout commit is.
 
