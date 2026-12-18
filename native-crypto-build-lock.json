@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-18",
+  "profiles": {
+    "mldsa65-ci": {
+      "status": "pinned-and-built-in-ci",
+      "purpose": "ML-DSA-65 known-answer and cross-implementation verification",
+      "python_binding": {
+        "package": "liboqs-python",
+        "version": "0.16.0.2",
+        "source": "https://github.com/open-quantum-safe/liboqs-python",
+        "tag": "0.16.0.2",
+        "commit": "64c76ad0a80d6c69f2003219eb27b253782a3d68",
+        "pypi_sdist_sha256": "7ab4dee5f84536417a8d0ff0c37238ef440ce22cd8f62d3236370320894c92e7"
+      },
+      "native_library": {
+        "name": "liboqs",
+        "version": "0.16.0",
+        "source": "https://github.com/open-quantum-safe/liboqs",
+        "tag": "0.16.0",
+        "commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183"
+      },
+      "build": {
+        "system": "CMake",
+        "generator": "Ninja",
+        "build_type": "Release",
+        "shared_libraries": true,
+        "library_only": true,
+        "openssl": false,
+        "minimal_build": [
+          "SIG_ml_dsa_65"
+        ],
+        "enabled_options": [
+          "OQS_ENABLE_SIG_ML_DSA=ON",
+          "OQS_ENABLE_SIG_ml_dsa_65=ON"
+        ],
+        "compiler": "Ubuntu 24.04 runner default C/C++ compiler; version recorded in CI evidence"
+      },
+      "runtime": {
+        "mechanism": "ML-DSA-65",
+        "expected_native_version": "0.16.0",
+        "python_package_pin": "requirements-oqs.txt"
+      }
+    },
+    "stateful-asan-fuzz": {
+      "status": "pinned-and-built-in-ci",
+      "purpose": "Upstream LMS and XMSS verification fuzz targets under ASan/libFuzzer",
+      "native_library": {
+        "name": "liboqs",
+        "version": "upstream revision (not a release tag)",
+        "source": "https://github.com/open-quantum-safe/liboqs",
+        "commit": "5c06c8a57e28d47466925fc86e5cfe777cb999c7"
+      },
+      "build": {
+        "system": "CMake",
+        "generator": "Ninja",
+        "build_type": "RelWithDebInfo",
+        "compiler": "clang-18",
+        "cflags": [
+          "-fsanitize=address",
+          "fuzzer-no-link"
+        ],
+        "ldflags": [
+          "-fsanitize=address"
+        ],
+        "shared_libraries": true,
+        "library_only": false,
+        "openssl": false,
+        "minimal_build": [
+          "SIG_ml_dsa_65",
+          "SIG_STFL_LMS",
+          "SIG_STFL_XMSS"
+        ],
+        "enabled_options": [
+          "OQS_ENABLE_SIG_ML_DSA=ON",
+          "OQS_ENABLE_SIG_ml_dsa_65=ON",
+          "OQS_ENABLE_SIG_STFL_LMS=ON",
+          "OQS_ENABLE_SIG_STFL_XMSS=ON",
+          "OQS_HAZARDOUS_EXPERIMENTAL_ENABLE_SIG_STFL_KEY_SIG_GEN=OFF"
+        ],
+        "rust_toolchain": "nightly-2026-11-15",
+        "cargo_fuzz": "0.13.2",
+        "fuzz_duration_seconds_default": 60
+      }
+    },
+    "rust-native-signer-liboqs-link": {
+      "status": "host-provided-not-release-qualified",
+      "purpose": "Optional Rust FFI link target in qr_chain_native_signer",
+      "current_behavior": "build.rs links -loqs from LIBOQS_DIR, USERPROFILE/_oqs, or a legacy hard-coded Windows path; Cargo.lock does not pin this native library",
+      "production_use": false,
+      "required_follow_up": "Require an explicit LIBOQS_DIR and bind the artifact to a verified native liboqs version/build manifest before production use."
+    }
+  }
+}
