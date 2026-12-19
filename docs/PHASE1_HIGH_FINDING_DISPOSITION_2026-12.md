@@ -28,7 +28,7 @@ This record is an internal release-gate decision, not an independent security re
 
 ## Release evidence workflow
 
-The prior main run [50412811904](https://github.com/AhmedMohammed100/quantum-resistant-blockchain/actions/runs/50412811904) failed before creating jobs because the workflow YAML was malformed. A repair is proposed in [PR #102](https://github.com/AhmedMohammed100/quantum-resistant-blockchain/pull/102). Its current candidate has passed the two per-runner builds and cross-runner artifact comparison, with a retained reproducibility artifact. The security-test report job is still being corrected to run in the explicit test deployment mode; until it passes and retains the report artifact, this deliverable is not closed.
+The prior main run [50412811904](https://github.com/AhmedMohammed100/quantum-resistant-blockchain/actions/runs/50412811904) failed before creating jobs because the workflow YAML was malformed. A repair is proposed in [PR #102](https://github.com/AhmedMohammed100/quantum-resistant-blockchain/pull/102). Candidate commit `d996b2b832a8983de40171399e9f96ecbb0d0b74` has passed both per-runner builds, cross-runner artifact comparison, and the security-test report job in run [50418190060](https://github.com/AhmedMohammed100/quantum-resistant-blockchain/actions/runs/50418190060). The report records 425 Python tests (8 skipped), successful native signer Cargo tests, and successful Python and Rust dependency audits; the report and reproducibility artifacts were retained. These artifacts are tied to the PR candidate, not the assessed main revision. Remaining PR gates were still in progress at disposition time.
 
 ## Exit decision
 
