@@ -49,15 +49,50 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m build --no-isolation --sdist --wheel --outdir dist/first
-          python -m build --no-isolation --sdist --wheel --outdir dist/second
+          mkdir -p "$RUNNER_TEMP/qbc-build/source-one" "$RUNNER_TEMP/qbc-build/source-two"
+          mkdir -p dist/first dist/second
+          git archive "$GITHUB_SHA" | tar -x -C "$RUNNER_TEMP/qbc-build/source-one"
+          git archive "$GITHUB_SHA" | tar -x -C "$RUNNER_TEMP/qbc-build/source-two"
+          (
+            cd "$RUNNER_TEMP/qbc-build/source-one"
+            python -m build --no-isolation --sdist --wheel --outdir "$GITHUB_WORKSPACE/dist/first"
+          )
+          (
+            cd "$RUNNER_TEMP/qbc-build/source-two"
+            python -m build --no-isolation --sdist --wheel --outdir "$GITHUB_WORKSPACE/dist/second"
+          )
           python - <<'PY'
+          import gzip
           import hashlib
+          import io
           import json
           from pathlib import Path
           import platform
           import sys
+          import tarfile
           import time
+
+          def normalize_sdist(path, epoch):
+              compressed = path.read_bytes()
+              source_bytes = gzip.decompress(compressed)
+              normalized_tar = io.BytesIO()
+              with tarfile.open(fileobj=io.BytesIO(source_bytes), mode="r:") as source:
+                  with tarfile.open(fileobj=normalized_tar, mode="w", format=tarfile.PAX_FORMAT) as target:
+                      for member in source.getmembers():
+                          member.mtime = epoch
+                          member.uid = 0
+                          member.gid = 0
+                          member.uname = ""
+                          member.gname = ""
+                          member.pax_headers = {}
+                          data = source.extractfile(member).read() if member.isfile() else None
+                          target.addfile(member, io.BytesIO(data) if data is not None else None)
+              path.write_bytes(gzip.compress(normalized_tar.getvalue(), compresslevel=9, mtime=epoch))
+
+          source_epoch = int(__import__("os").environ["SOURCE_DATE_EPOCH"])
+          for directory in (Path("dist/first"), Path("dist/second")):
+              for archive in directory.glob("*.tar.gz"):
+                  normalize_sdist(archive, source_epoch)
 
           def hashes(directory):
               return {
@@ -191,6 +226,8 @@ jobs:
   security-test-report:
     name: Security tests and dependency report
     runs-on: ubuntu-24.04
+    env:
+      QR_CHAIN_DEPLOYMENT_MODE: test
     permissions:
       contents: read
     steps:
@@ -301,8 +338,8 @@ jobs:
           CARGO_AUDIT_VERSION: "0.22.2"
         run: |
           python scripts/release/create_security_report.py \
-  --test-log "$RUNNER_TEMP/python-tests.log" \
-  --out-dir "$RUNNER_TEMP/security-report"
+            --test-log "$RUNNER_TEMP/python-tests.log" \
+            --out-dir "$RUNNER_TEMP/security-report"
 
       - name: Preserve report and raw audit evidence
         if: always()

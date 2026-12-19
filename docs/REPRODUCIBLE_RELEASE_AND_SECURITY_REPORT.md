@@ -1,6 +1,6 @@
 # Reproducible release build and security test report
 
-The `Reproducible Release Build and Security Report` workflow builds the Python source and wheel distributions on two independent GitHub-hosted `ubuntu-24.04` jobs for the same commit. Each job repeats its own build; the workflow rejects a mismatch within a runner or between the two runners.
+The `Reproducible Release Build and Security Report` workflow builds the Python source and wheel distributions on two independent GitHub-hosted `ubuntu-24.04` jobs for the same commit. Each job builds twice from separate clean source archives; the workflow canonicalizes source-archive owner and timestamp metadata, then rejects a mismatch within a runner or between the two runners.
 
 ## Running the release evidence workflow
 
