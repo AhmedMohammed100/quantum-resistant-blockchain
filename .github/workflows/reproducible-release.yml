@@ -49,8 +49,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m build --no-isolation --sdist --wheel --outdir dist/first
-          python -m build --no-isolation --sdist --wheel --outdir dist/second
+          mkdir -p "$RUNNER_TEMP/qbc-build/source-one" "$RUNNER_TEMP/qbc-build/source-two"
+          mkdir -p dist/first dist/second
+          git archive "$GITHUB_SHA" | tar -x -C "$RUNNER_TEMP/qbc-build/source-one"
+          git archive "$GITHUB_SHA" | tar -x -C "$RUNNER_TEMP/qbc-build/source-two"
+          (
+            cd "$RUNNER_TEMP/qbc-build/source-one"
+            python -m build --no-isolation --sdist --wheel --outdir "$GITHUB_WORKSPACE/dist/first"
+          )
+          (
+            cd "$RUNNER_TEMP/qbc-build/source-two"
+            python -m build --no-isolation --sdist --wheel --outdir "$GITHUB_WORKSPACE/dist/second"
+          )
           python - <<'PY'
           import hashlib
           import json
