@@ -1,10 +1,10 @@
 # QBC Master Security Findings Register
 
-**Assessment snapshot:** 2026-12-14  
+**Original assessment snapshot:** 2026-12-14  
 **Repository revision reviewed:** `9f1e08454cd5d6e79ce73bbe6c71eaa916b139ca` (main after historical regression PR #87)  
 **Assessment type:** Internal evidence reconciliation. This is not an independent audit, certification, formal verification, or production-readiness determination.
 
-This register consolidates unresolved findings and review gates recorded in the security, migration, cryptography, economics, and Beacon light-client reviews. The Phase 1 reassessment at [PHASE1_P0_P1_SECURITY_REASSESSMENT_2026-12.md](PHASE1_P0_P1_SECURITY_REASSESSMENT_2026-12.md) rechecks every P0/P1 entry against main at the revision above and newer CI evidence. It distinguishes observed implementation facts from risks that require validation. “Confirmed” means the stated behavior or historical defect is supported by repository evidence; it does not by itself mean an exploitable vulnerability is currently present.
+This register consolidates unresolved findings and review gates recorded in the security, migration, cryptography, economics, and Beacon light-client reviews. The current Phase 1 exit disposition is recorded in [PHASE1_HIGH_FINDING_DISPOSITION_2026-12.md](PHASE1_HIGH_FINDING_DISPOSITION_2026-12.md), assessed against main revision `9bc23de9a038ea52c6018cee0949788f5a5e9141`: Phase 1 remains **NO-GO** until its required independent evidence is retained. The Phase 1 reassessment at [PHASE1_P0_P1_SECURITY_REASSESSMENT_2026-12.md](PHASE1_P0_P1_SECURITY_REASSESSMENT_2026-12.md) rechecks every P0/P1 entry against main at the revision above and newer CI evidence. It distinguishes observed implementation facts from risks that require validation. “Confirmed” means the stated behavior or historical defect is supported by repository evidence; it does not by itself mean an exploitable vulnerability is currently present.
 
 ## Severity and status definitions
 
