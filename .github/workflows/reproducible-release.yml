@@ -301,8 +301,8 @@ jobs:
           CARGO_AUDIT_VERSION: "0.22.2"
         run: |
           python scripts/release/create_security_report.py \
-  --test-log "$RUNNER_TEMP/python-tests.log" \
-  --out-dir "$RUNNER_TEMP/security-report"
+            --test-log "$RUNNER_TEMP/python-tests.log" \
+            --out-dir "$RUNNER_TEMP/security-report"
 
       - name: Preserve report and raw audit evidence
         if: always()
