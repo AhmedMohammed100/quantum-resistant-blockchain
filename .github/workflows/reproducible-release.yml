@@ -226,6 +226,8 @@ jobs:
   security-test-report:
     name: Security tests and dependency report
     runs-on: ubuntu-24.04
+    env:
+      QR_CHAIN_DEPLOYMENT_MODE: test
     permissions:
       contents: read
     steps:
