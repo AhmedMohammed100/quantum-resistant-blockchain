@@ -7,4 +7,4 @@
 #   python -m pip install --requirement requirements-oqs.txt
 #
 # The project imports this package as "oqs" through the mldsa65_oqs_v1 backend.
-liboqs-python==0.16.0.2
+liboqs-python==0.17.0
