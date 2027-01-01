@@ -5713,6 +5713,15 @@ class NodeService:
 
     def _require_allowed_signature_provider(self, provider_id: str, *, context: str) -> None:
         allowed = self.config.allowed_signature_providers
+        mode = self.config.deployment_mode.strip().lower()
+        production_modes = {"production", "mainnet", "public-testnet", "testnet"}
+
+        if mode in production_modes and not allowed:
+            raise ValueError(
+                f"{context} signature scheme cannot be accepted because "
+                "no signature-provider allowlist is configured for this deployment."
+            )
+
         if allowed and provider_id not in allowed:
             raise ValueError(
                 f"{context} signature scheme is not allowed by the configured provider allowlist."
@@ -6308,4 +6317,3 @@ class NodeService:
             self.config.migration_dual_control_start_height,
             self.config.migration_dual_control_end_height,
         )
-

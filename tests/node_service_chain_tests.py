@@ -2,6 +2,7 @@
 
 Imported by test_node_service.py to preserve the existing unittest entry point.
 """
+from dataclasses import replace
 from concurrent.futures import ThreadPoolExecutor
 import threading
 
@@ -108,6 +109,69 @@ class NodeServiceChainTests(NodeServiceTestSupport):
         )
         service.submit_transaction(transaction)
         self.assertEqual(service.store.pending_transaction_count(), 1)
+
+    def test_production_modes_reject_empty_signature_provider_allowlist(self) -> None:
+        service, _ = self.make_service()
+
+        for mode in ("production", "mainnet", "public-testnet", "testnet"):
+            with self.subTest(deployment_mode=mode):
+                service.config = replace(
+                    service.config,
+                    deployment_mode=mode,
+                    allowed_signature_providers=(),
+                )
+
+                with self.assertRaisesRegex(
+                    ValueError,
+                    "no signature-provider allowlist",
+                ):
+                    service._require_allowed_signature_provider(
+                        "mldsa65_oqs_v1",
+                        context="Transaction",
+                    )
+
+    def test_development_mode_accepts_empty_signature_provider_allowlist(self) -> None:
+        service, _ = self.make_service()
+        service.config = replace(
+            service.config,
+            deployment_mode="development",
+            allowed_signature_providers=(),
+        )
+
+        service._require_allowed_signature_provider(
+            "mldsa65_oqs_v1",
+            context="Transaction",
+        )
+
+    def test_signature_provider_allowlist_rejects_unlisted_provider(self) -> None:
+        service, _ = self.make_service()
+        service.config = replace(
+            service.config,
+            deployment_mode="production",
+            allowed_signature_providers=("mldsa65_oqs_v1",),
+        )
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "configured provider allowlist",
+        ):
+            service._require_allowed_signature_provider(
+                "native_test_pq_v1",
+                context="Transaction",
+            )
+
+    def test_signature_provider_allowlist_accepts_listed_provider(self) -> None:
+        service, _ = self.make_service()
+        service.config = replace(
+            service.config,
+            deployment_mode="production",
+            allowed_signature_providers=("mldsa65_oqs_v1",),
+        )
+
+        service._require_allowed_signature_provider(
+            "mldsa65_oqs_v1",
+            context="Transaction",
+        )
 
     def test_version3_blocks_commit_state_root_and_coinbase_maturity(self) -> None:
         temp_root = Path("test_runtime") / self._testMethodName
