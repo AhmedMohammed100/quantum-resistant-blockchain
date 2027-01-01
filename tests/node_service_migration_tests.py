@@ -2,6 +2,9 @@
 
 Imported by test_node_service.py to preserve the existing unittest entry point.
 """
+from unittest.mock import patch
+
+from qr_blockchain.custody import PlaintextCustodyProvider
 from tests.node_service_test_support import *
 from tests.node_service_test_support import _connect_test_db, _secp256k1_sign
 
@@ -770,6 +773,12 @@ class NodeServiceMigrationTests(NodeServiceTestSupport):
         self.assertEqual(service.balance_for_address(preview.outputs[0].recipient), 12)
 
     def test_dual_control_migration_claim_rejects_empty_production_provider_allowlist(self) -> None:
+        custody_patcher = patch(
+            "qr_blockchain.wallet_store.build_wallet_custody_provider",
+            side_effect=lambda *args, **kwargs: PlaintextCustodyProvider(),
+        )
+        custody_patcher.start()
+        self.addCleanup(custody_patcher.stop)
         import json
 
         wallet_db = self.wallet_state_db_path("dual_control_empty_allowlist.db")
