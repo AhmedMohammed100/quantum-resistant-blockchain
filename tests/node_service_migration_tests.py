@@ -2,6 +2,9 @@
 
 Imported by test_node_service.py to preserve the existing unittest entry point.
 """
+from unittest.mock import patch
+
+from qr_blockchain.custody import PlaintextCustodyProvider
 from tests.node_service_test_support import *
 from tests.node_service_test_support import _connect_test_db, _secp256k1_sign
 
@@ -768,6 +771,110 @@ class NodeServiceMigrationTests(NodeServiceTestSupport):
         service.submit_transaction(claim)
         service.mine_pending_transactions(miner.create_address())
         self.assertEqual(service.balance_for_address(preview.outputs[0].recipient), 12)
+
+    def test_dual_control_migration_claim_rejects_empty_production_provider_allowlist(self) -> None:
+        custody_patcher = patch(
+            "qr_blockchain.wallet_store.build_wallet_custody_provider",
+            side_effect=lambda *args, **kwargs: PlaintextCustodyProvider(),
+        )
+        custody_patcher.start()
+        self.addCleanup(custody_patcher.stop)
+        import json
+
+        wallet_db = self.wallet_state_db_path("dual_control_empty_allowlist.db")
+        db_path = wallet_db.parent / "chain.db"
+        profile_path = wallet_db.parent / "migration_consensus_profile.json"
+
+        # Bootstrap a development service to create the chain and migration snapshot.
+        bootstrap_config = NodeConfig(
+            **{
+                **self.make_config(db_path).__dict__,
+                "wallet_state_db_path": wallet_db,
+                "migration_dual_control_start_height": 1,
+                "migration_dual_control_end_height": 0,
+            }
+        )
+        bootstrap_service = NodeService(bootstrap_config)
+        self.addCleanup(lambda: shutil.rmtree(wallet_db.parent, ignore_errors=True))
+
+        miner = Wallet("Miner")
+        bootstrap_service.create_genesis_block({miner.create_address(): 10})
+
+        classical_public_key = build_demo_classical_claim_public_key(
+            "legacy-user-production"
+        )
+        classical_address = build_demo_classical_claim_address(classical_public_key)
+
+        bootstrap_service.import_migration_snapshot(
+            {
+                "source_network": "legacy-demo-ledger",
+                "snapshot_ref": "snapshot-production",
+                "generated_at": 100.0,
+                "entries": [
+                    {
+                        "classical_address": classical_address,
+                        "provider_id": "classical_claim_demo_v1",
+                        "amount": 12,
+                    }
+                ],
+            }
+        )
+
+        # Generate the real profile after the migration snapshot exists.
+        profile_artifact = bootstrap_service.build_migration_consensus_profile(1)
+        profile_path.write_text(
+            json.dumps(profile_artifact),
+            encoding="utf-8",
+        )
+
+        # Start the production service with the pinned profile and empty allowlist.
+        production_config = NodeConfig(
+            **{
+                **bootstrap_config.__dict__,
+                "deployment_mode": "production",
+                "allowed_signature_providers": (),
+                "migration_consensus_profile_path": profile_path,
+                "migration_consensus_profile_hash": profile_artifact["profile_hash"],
+            }
+        )
+        service = NodeService(production_config)
+
+        self.assertTrue(
+            service.migration_policy(height=1)["dual_control_required"]
+        )
+
+        pq_wallet = Wallet("PQWallet", state_db_path=wallet_db)
+
+        preview = service.build_migration_claim_draft(
+            destination_address=pq_wallet.create_address(),
+            classical_address=classical_address,
+            classical_provider_id="classical_claim_demo_v1",
+            source_network="legacy-demo-ledger",
+            snapshot_ref="snapshot-production",
+            classical_public_key=classical_public_key,
+        )
+
+        classical_signature = build_demo_classical_claim_proof(
+            classical_public_key,
+            classical_claim_message_bytes(preview.migration_claim_payload()),
+        )
+
+        claim = pq_wallet.create_migration_claim(
+            service,
+            classical_address=classical_address,
+            classical_provider_id="classical_claim_demo_v1",
+            classical_public_key=classical_public_key,
+            classical_signature=classical_signature,
+            source_network="legacy-demo-ledger",
+            snapshot_ref="snapshot-production",
+            destination_address=preview.outputs[0].recipient,
+            timestamp=preview.timestamp,
+        )
+
+        self.assertIn("destination_attestation", claim.metadata)
+
+        with self.assertRaisesRegex(ValueError, "no signature-provider allowlist"):
+            service.submit_transaction(claim)
 
     def test_rejects_migration_claim_outside_claim_window(self) -> None:
         wallet_db = self.wallet_state_db_path("claim_window_wallet_state.db")
